@@ -224,7 +224,7 @@ window.TRIVIA_BOARDS = [
     { q: "Born in Brantford, he played Bill McNeal on NewsRadio and voiced Troy McClure on The Simpsons.", a: "Who is Phil Hartman?" },
     { q: "Born in Kirkland Lake, he played Dr. Jason Seaver on Growing Pains.", a: "Who is Alan Thicke?" } ]}
 ]},
-{ id: "rad", title: "Big Hair & Headlines", glyph: "RAD", desc: "Celebrity gossip, music, fads and headlines from the '80s and '90s.", theme: "linear-gradient(135deg,#db2777,#0891b2)", categories: [
+{ id: "rad", title: "Big Hair & Headlines", glyph: "RAD", desc: "Celebrity gossip, music, fads and nighttime soaps from the '80s and '90s.", theme: "linear-gradient(135deg,#db2777,#0891b2)", categories: [
   { name: "Celebrity Weddings", clues: [
     { q: "In 1986 Prince Andrew married this redhead, nicknamed Fergie.", a: "Who is Sarah Ferguson?" },
     { q: "Madonna married this actor in 1985 on a Malibu clifftop while news helicopters circled overhead.", a: "Who is Sean Penn?" },
@@ -249,12 +249,12 @@ window.TRIVIA_BOARDS = [
     { q: "In the Spice Girls, Victoria Adams went by this nickname.", a: "What is Posh Spice?" },
     { q: "In 1999 Posh Spice married this English footballer.", a: "Who is David Beckham?" },
     { q: "In 1993 this singer swapped his name for an unpronounceable symbol.", a: "Who is Prince?" } ]},
-  { name: "Canadian Headlines", wild: true, clues: [
-    { q: "In 1988 the Edmonton Oilers traded Wayne Gretzky to this team.", a: "Who are the Los Angeles Kings?" },
-    { q: "In 1984 this pope drew huge crowds to an open-air Mass at Toronto's Downsview airfield.", a: "Who is Pope John Paul II?" },
-    { q: "This singer from Timmins, Ontario, released Come On Over in 1997, the best-selling album ever by a female country artist.", a: "Who is Shania Twain?" },
-    { q: "Toronto bid for the 1996 Summer Olympics but lost to this city.", a: "What is Atlanta?" },
-    { q: "Céline Dion won the 1988 Eurovision Song Contest representing this country.", a: "What is Switzerland?" } ]}
+  { name: "Nighttime Soaps", wild: true, clues: [
+    { q: "\"Who shot J.R.?\" kept viewers guessing for months in 1980 on this oil-family soap.", a: "What is Dallas?" },
+    { q: "Joan Collins played the scheming Alexis Carrington on this soap.", a: "What is Dynasty?" },
+    { q: "Heather Locklear's Amanda Woodward ran an ad agency on this soap set around an L.A. apartment complex.", a: "What is Melrose Place?" },
+    { q: "This Dallas spinoff followed Gary and Valene Ewing on a California cul-de-sac.", a: "What is Knots Landing?" },
+    { q: "Jane Wyman ruled a California wine empire as Angela Channing on this soap.", a: "What is Falcon Crest?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];
