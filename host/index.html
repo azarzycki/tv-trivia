@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3a">
+<title>Trivia Host Remote</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+  :root { --bg: #0b1b3a; --board: #122a5c; --tile: #1b3a7a; --tile-hi: #2a4d96; --tile-used: #0f1f45; --fg: #f3f1ea; --muted: #9fb0d1; --gold: #f2c14e; --gold-2: #ffe59a; --accent: #e0442f; --good: #5ad184;
+    --font-display: "Oswald", "Arial Narrow", Impact, sans-serif; --font-body: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); line-height: 1.4; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--gold); font-size: 1.3rem; margin: 0; }
+  h2 { font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-size: .85rem; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: .9rem; margin: 0; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .card { background: var(--board); border: 2px solid var(--tile-hi); padding: 14px; margin-bottom: 12px; display: grid; gap: 10px; }
+  label { display: grid; gap: 4px; font-weight: 600; }
+  input { font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--tile-hi); padding: 12px; font-size: 1.1rem; width: 100%; }
+  input.code { font-family: var(--font-display); font-size: 1.8rem; letter-spacing: .35em; text-transform: uppercase; text-align: center; }
+  button { font: inherit; cursor: pointer; touch-action: manipulation; }
+  .btn { background: var(--tile); color: var(--fg); border: 1px solid var(--tile-hi); padding: 12px; font-weight: 600; font-size: 1rem; }
+  .btn:active { background: var(--tile-hi); }
+  .btn.gold { background: var(--gold); color: #1a1a1a; border-color: var(--gold); }
+  .btn.good { background: #1f6b43; border-color: var(--good); }
+  .btn.bad { background: #6b1f1a; border-color: var(--accent); }
+  .btn.hot { box-shadow: 0 0 0 3px var(--gold-2), 0 0 18px rgba(242,193,78,.7); }
+  .btn.sm { padding: 8px 10px; font-size: .9rem; }
+  .err { color: #ffb4a8; margin: 0; min-height: 1.2em; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* scores */
+  .team { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--tile-hi); }
+  .team:last-child { border-bottom: 0; }
+  .team .n { font-weight: 600; background: none; border: 0; color: var(--fg); text-align: left; padding: 0; font-size: 1.05rem; }
+  .team .n::after { content: " ✎"; color: var(--muted); font-size: .8em; }
+  .team .s { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .team .s.neg { color: #ffb4a8; }
+  .team .adj { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .team .edit { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+
+  /* board */
+  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .cat { font-family: var(--font-display); text-transform: uppercase; font-size: .62rem; letter-spacing: .03em; text-align: center; background: var(--tile); padding: 6px 2px; display: flex; align-items: center; justify-content: center; min-height: 44px; line-height: 1.15; }
+  .cat.wild { background: linear-gradient(135deg, #5a2a8a, #e0442f); }
+  .tile { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--gold); background: var(--tile); border: 0; min-height: 50px; font-variant-numeric: tabular-nums; }
+  .tile:active { background: var(--gold); color: #10204a; }
+  .tile.used { background: var(--tile-used); color: transparent; }
+  .tile.dd { position: relative; }
+  .tile.dd::after { content: "DD"; position: absolute; top: 2px; right: 3px; font-size: .55rem; color: var(--gold-2); letter-spacing: .05em; }
+  .boards { display: grid; gap: 8px; }
+  .boards .btn { text-align: left; display: flex; justify-content: space-between; gap: 8px; }
+
+  /* clue */
+  .clue { border-color: var(--gold); }
+  .clue.dd { border-color: var(--gold-2); background: linear-gradient(160deg, #4a1a6c, #7a1f19); }
+  .meta { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--gold-2); font-size: .9rem; }
+  .q { font-size: 1.15rem; font-weight: 600; }
+  .ans { background: rgba(0,0,0,.35); border-left: 4px solid var(--good); padding: 10px 12px; font-family: var(--font-display); font-size: 1.3rem; color: var(--gold); }
+  .ans small { display: block; font-family: var(--font-body); font-size: .75rem; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+  .tmr { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .tmr .track { height: 10px; background: rgba(0,0,0,.35); overflow: hidden; }
+  .tmr .fill { height: 100%; background: linear-gradient(90deg, var(--good), var(--gold)); transform-origin: left; }
+  .tmr .secs { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; color: var(--gold); min-width: 2ch; text-align: right; }
+  .tmr.warn .fill { background: var(--accent); }
+  .tmr.warn .secs { color: #ffb4a8; }
+  .who { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--gold-2); font-size: 1.05rem; }
+  .judge { display: grid; gap: 6px; }
+  .judge .t { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
+  .judge .t span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn { font-size: .8rem; color: var(--muted); }
+  .conn.ok::before { content: "● "; color: var(--good); }
+  .rc-note { font-size: .7rem; color: var(--muted); opacity: .7; text-align: center; }
+  .rc-note a { color: inherit; }
+  .grecaptcha-badge { visibility: hidden; }
+</style>
+</head>
+<body>
+  <div class="top"><h1>Host Remote</h1><span class="conn" id="conn">Connecting…</span></div>
+
+  <section id="join" class="card">
+    <p class="muted">The room code and PIN are in the game's <b>Teams</b> panel on the TV, under Host remote.</p>
+    <label>Room code<input class="code" id="room" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
+    <label>Host PIN<input class="code" id="pin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="0000"></label>
+    <button class="btn gold" id="joinBtn">Connect to the TV</button>
+    <p class="err" id="err"></p>
+  </section>
+
+  <main id="app" hidden>
+    <!-- clue in progress -->
+    <section class="card clue" id="clueCard" hidden>
+      <div class="meta" id="cMeta"></div>
+      <div class="q" id="cQ"></div>
+      <div class="ans"><small>Answer (only on your phone<span id="cOnTv"></span>)</small><span id="cA"></span></div>
+      <div class="tmr" id="cTmr" hidden><div class="track"><div class="fill" id="cFill"></div></div><div class="secs" id="cSecs"></div></div>
+      <div class="who" id="cWho"></div>
+      <div class="judge" id="cJudge"></div>
+      <div class="grid2">
+        <button class="btn" id="bReveal">Show answer on TV</button>
+        <button class="btn" id="bPause">Pause timer</button>
+        <button class="btn" id="bRearm">Re-arm buzzers</button>
+        <button class="btn" id="bClose">Close clue</button>
+      </div>
+    </section>
+
+    <!-- board or board picker -->
+    <section class="card" id="boardCard">
+      <div class="top" style="margin:0"><h2 id="boardTitle">Board</h2><span class="muted" id="roundTxt"></span></div>
+      <div class="board" id="board"></div>
+      <div class="boards" id="boards" hidden></div>
+      <div class="row" id="boardActions"><button class="btn sm" id="bPicker">Change board</button><button class="btn sm" id="bResetBoard">Reset this board</button></div>
+    </section>
+
+    <!-- scores -->
+    <section class="card">
+      <div class="top" style="margin:0"><h2>Scores</h2><span class="muted">Tap a name to rename</span></div>
+      <div id="teams"></div>
+      <div class="row"><button class="btn sm" id="bAdd">Add team</button><button class="btn sm" id="bRemove">Remove last team</button><button class="btn sm bad" id="bResetScores">Reset scores</button></div>
+    </section>
+
+    <section class="card">
+      <h2>TV</h2>
+      <div class="row"><button class="btn sm" id="bSound">Sound</button><button class="btn sm" id="bLeave">Disconnect</button></div>
+    </section>
+  </main>
+
+  <p class="rc-note">Protected by reCAPTCHA; the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="../boards.js"></script>
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA-SnfxmXkksrwPJZJY8-GTFLQGLmGkc10",
+  authDomain: "to-trivia.firebaseapp.com",
+  databaseURL: "https://to-trivia-default-rtdb.firebaseio.com",
+  projectId: "to-trivia",
+  storageBucket: "to-trivia.firebasestorage.app",
+  messagingSenderId: "80104918216",
+  appId: "1:80104918216:web:dc89dd9e9118139f3b29fd"
+};
+const RECAPTCHA_SITE_KEY = "";   // keep in step with index.html and buzz/
+function initFirebase() {
+  const app = firebase.initializeApp(FIREBASE_CONFIG);
+  if (RECAPTCHA_SITE_KEY && firebase.appCheck) { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), true); } catch (e) {} }
+  return app;
+}
+const BOARDS = window.TRIVIA_BOARDS || [], VALUES = window.TRIVIA_VALUES || [100, 200, 300, 400, 500];
+const $ = id => document.getElementById(id);
+let db, ref, pin, code, S = null, offset = 0, editing = -1, tick = null;
+
+function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function send(type, extra) { if (!ref) return; vibrate(15); ref.child('cmd').push(Object.assign({ type, pin, at: firebase.database.ServerValue.TIMESTAMP }, extra || {})); }
+
+function init() {
+  if (!window.firebase) { $('conn').textContent = 'Could not load the remote. Check your connection.'; return; }
+  initFirebase(); db = firebase.database();
+  db.ref('.info/connected').on('value', s => { $('conn').textContent = s.val() ? 'Connected' : 'Reconnecting…'; $('conn').classList.toggle('ok', !!s.val()); });
+  db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+  const q = new URLSearchParams(location.search);
+  try { $('room').value = (q.get('room') || localStorage.getItem('host-room') || '').toUpperCase(); $('pin').value = localStorage.getItem('host-pin') || ''; } catch (e) { $('room').value = (q.get('room') || '').toUpperCase(); }
+  $('room').addEventListener('input', () => { $('room').value = $('room').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  $('pin').addEventListener('input', () => { $('pin').value = $('pin').value.replace(/\D/g, ''); });
+  if ($('room').value.length === 4 && $('pin').value.length === 4) connect();
+}
+
+function connect() {
+  code = $('room').value.trim().toUpperCase(); pin = $('pin').value.trim();
+  if (code.length !== 4) return $('err').textContent = 'Enter the 4-character room code from the TV.';
+  if (!/^\d{4}$/.test(pin)) return $('err').textContent = 'Enter the 4-digit host PIN from the TV.';
+  $('err').textContent = 'Checking with the TV…'; $('joinBtn').disabled = true;
+  ref = db.ref('rooms/' + code);
+  const nonce = Math.random().toString(36).slice(2, 12);
+  let done = false;
+  const seen = ref.child('hostSeen');
+  const fail = msg => { if (done) return; done = true; seen.off(); $('err').textContent = msg; $('joinBtn').disabled = false; ref = null; };
+  seen.on('value', s => {
+    const v = s.val(); if (!v || v.nonce !== nonce || done) return;
+    done = true; seen.off();
+    try { localStorage.setItem('host-room', code); localStorage.setItem('host-pin', pin); } catch (e) {}
+    $('join').hidden = true; $('app').hidden = false; $('joinBtn').disabled = false; $('err').textContent = '';
+    ref.child('host').on('value', x => { S = x.val(); render(); });
+  }, () => fail('Could not reach that room.'));
+  ref.child('cmd').push({ type: 'hello', pin, nonce, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => fail('Could not reach that room.'));
+  setTimeout(() => fail('No answer from the TV. Check the room code and PIN, and that the game is open on the TV.'), 6000);
+}
+$('joinBtn').addEventListener('click', connect);
+
+function render() {
+  if (!S) return;
+  renderClue(); renderBoard(); renderTeams();
+  $('bSound').textContent = S.sound ? 'Turn TV sound off' : 'Turn TV sound on';
+}
+
+function renderBoard() {
+  const b = BOARDS.find(x => x.id === S.board);
+  $('board').hidden = !b; $('boards').hidden = !!b; $('boardActions').hidden = !b;
+  if (!b) {
+    $('boardTitle').textContent = 'Pick a board'; $('roundTxt').textContent = '';
+    const el = $('boards'); el.innerHTML = '';
+    (S.boards || []).forEach(x => {
+      const btn = document.createElement('button'); btn.className = 'btn';
+      const t = document.createElement('span'); t.textContent = x.title;
+      const p = document.createElement('span'); p.className = 'muted'; p.textContent = x.played ? (x.played >= 25 ? 'played' : x.played + '/25') : '';
+      btn.append(t, p); btn.addEventListener('click', () => send('pick', { board: x.id })); el.appendChild(btn);
+    });
+    return;
+  }
+  $('boardTitle').textContent = b.title;
+  $('roundTxt').textContent = S.round > 1 ? 'Round ' + S.round + ' · ×' + S.mult : '';
+  const used = new Set(S.used || []), el = $('board'); el.innerHTML = '';
+  b.categories.forEach(c => { const d = document.createElement('div'); d.className = 'cat' + (c.wild ? ' wild' : ''); d.textContent = c.name; el.appendChild(d); });
+  for (let r = 0; r < 5; r++) b.categories.forEach((c, ci) => {
+    const key = ci + '-' + r, t = document.createElement('button');
+    t.className = 'tile' + (used.has(key) ? ' used' : '');
+    t.textContent = '$' + VALUES[r] * (S.mult || 1);
+    t.disabled = used.has(key) || !!S.clue;
+    t.addEventListener('click', () => send('open', { c: ci, r }));
+    el.appendChild(t);
+  });
+}
+
+function renderClue() {
+  const c = S.clue, card = $('clueCard');
+  if (!c) { card.hidden = true; clearInterval(tick); tick = null; return; }
+  const b = BOARDS.find(x => x.id === S.board), cat = b && b.categories[c.c], clue = cat && cat.clues[c.r];
+  if (!clue) { card.hidden = true; return; }
+  const wasHidden = card.hidden;
+  card.hidden = false; card.classList.toggle('dd', !!c.dd);
+  if (wasHidden) { vibrate(c.dd ? [60, 40, 60, 40, 120] : 40); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  $('cMeta').textContent = cat.name + ' · $' + c.value + (c.dd ? ' · DAILY DOUBLE' : '');
+  $('cQ').textContent = clue.q;
+  $('cA').textContent = clue.a;
+  $('cOnTv').textContent = c.revealed ? '; also showing on the TV' : '';
+  $('bReveal').disabled = !!c.revealed;
+  const w = c.winner;
+  $('cWho').textContent = w ? (w.name + ' buzzed first · ' + ((S.teams[w.team] || {}).name || 'Team')) : '';
+  const j = $('cJudge'); j.innerHTML = '';
+  (S.teams || []).forEach((t, i) => {
+    const row = document.createElement('div'); row.className = 't';
+    const n = document.createElement('span'); n.textContent = t.name;
+    const ok = document.createElement('button'); ok.className = 'btn sm good' + (w && w.team === i ? ' hot' : ''); ok.textContent = '✓ +' + c.value;
+    ok.addEventListener('click', () => send('right', { team: i }));
+    const no = document.createElement('button'); no.className = 'btn sm bad'; no.textContent = '✗ −' + c.value;
+    no.addEventListener('click', () => send('wrong', { team: i }));
+    row.append(n, ok, no); j.appendChild(row);
+  });
+  // timer
+  const tm = c.timer;
+  $('cTmr').hidden = !tm; $('bPause').hidden = !tm || tm.left <= 0;
+  clearInterval(tick); tick = null;
+  if (tm) {
+    $('bPause').textContent = tm.paused ? 'Resume timer' : 'Pause timer';
+    const draw = () => {
+      const left = tm.paused || !tm.endsAt ? tm.left : Math.max(0, (tm.endsAt - (Date.now() + offset)) / 1000);
+      $('cFill').style.transform = 'scaleX(' + (tm.total ? left / tm.total : 0) + ')';
+      $('cSecs').textContent = left > 0 ? Math.ceil(left) : '0';
+      $('cTmr').classList.toggle('warn', left > 0 && left <= 5);
+    };
+    draw(); if (!tm.paused) tick = setInterval(draw, 200);
+  }
+}
+
+function renderTeams() {
+  const el = $('teams'); el.innerHTML = '';
+  (S.teams || []).forEach((t, i) => {
+    const row = document.createElement('div'); row.className = 'team';
+    const n = document.createElement('button'); n.className = 'n'; n.textContent = t.name;
+    n.addEventListener('click', () => { editing = editing === i ? -1 : i; renderTeams(); });
+    const s = document.createElement('div'); s.className = 's' + (t.score < 0 ? ' neg' : ''); s.textContent = t.score;
+    const adj = document.createElement('div'); adj.className = 'adj';
+    [-100, -50, 50, 100].forEach(d => { const b = document.createElement('button'); b.className = 'btn sm' + (d < 0 ? ' bad' : ' good'); b.textContent = (d > 0 ? '+' : '−') + Math.abs(d); b.addEventListener('click', () => send('score', { team: i, delta: d })); adj.appendChild(b); });
+    row.append(n, s, adj);
+    if (editing === i) {
+      const ed = document.createElement('div'); ed.className = 'edit';
+      const inp = document.createElement('input'); inp.value = t.name; inp.maxLength = 20; inp.setAttribute('aria-label', 'Team name');
+      const ok = document.createElement('button'); ok.className = 'btn gold sm'; ok.textContent = 'Save';
+      const commit = () => { const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 20); if (v) send('rename', { team: i, name: v }); editing = -1; renderTeams(); };
+      ok.addEventListener('click', commit); inp.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+      const sc = document.createElement('input'); sc.type = 'number'; sc.inputMode = 'numeric'; sc.value = t.score; sc.setAttribute('aria-label', 'Set score');
+      const setb = document.createElement('button'); setb.className = 'btn sm'; setb.textContent = 'Set score';
+      setb.addEventListener('click', () => { send('setscore', { team: i, value: Number(sc.value) || 0 }); editing = -1; renderTeams(); });
+      ed.append(inp, ok, sc, setb); row.appendChild(ed);
+      setTimeout(() => inp.focus(), 0);
+    }
+    el.appendChild(row);
+  });
+}
+
+$('bReveal').addEventListener('click', () => send('reveal'));
+$('bPause').addEventListener('click', () => send('pause'));
+$('bRearm').addEventListener('click', () => send('rearm'));
+$('bClose').addEventListener('click', () => send('close'));
+$('bPicker').addEventListener('click', () => send('picker'));
+// two-tap confirms for the destructive buttons (no browser dialogs)
+function confirmTap(btn, label, fn) { let armed = false, t; btn.addEventListener('click', () => { if (armed) { clearTimeout(t); armed = false; btn.textContent = label; fn(); } else { armed = true; btn.textContent = 'Tap again to confirm'; t = setTimeout(() => { armed = false; btn.textContent = label; }, 3000); } }); }
+confirmTap($('bResetBoard'), 'Reset this board', () => send('resetboard'));
+confirmTap($('bResetScores'), 'Reset scores', () => send('resetscores'));
+$('bAdd').addEventListener('click', () => send('addteam'));
+confirmTap($('bRemove'), 'Remove last team', () => send('removeteam'));
+$('bSound').addEventListener('click', () => send('sound', { on: !(S && S.sound) }));
+$('bLeave').addEventListener('click', () => { try { localStorage.removeItem('host-pin'); } catch (e) {} location.href = location.pathname; });
+init();
+</script>
+</body>
+</html>

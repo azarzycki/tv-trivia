@@ -256,6 +256,17 @@
           <button class="small" id="resetBoard">Reset this board</button>
         </div>
         <p class="hint">Up to four teams. Name teams from a phone (see Buzzers) to avoid the TV keyboard; selecting a name here also works. Team names are remembered on this device. Keep the scores running into a second board and the points double with a Daily Double hidden on the board; a third board doubles again with two.</p>
+        <div id="hostBox" hidden style="margin-top:14px; border-top:1px solid var(--tile-hi); padding-top:12px">
+          <h2>Host remote</h2>
+          <div class="buzzpanel" style="grid-template-columns: auto 1fr; gap:16px">
+            <div class="qr" id="hostQr" style="width:150px;height:150px;padding:8px"></div>
+            <div>
+              <p class="hint" style="margin-top:0; font-size:1rem">Run the game from your phone: open <b id="hostUrl"></b>, room <b id="hostCode"></b>, PIN <b class="bigcode" id="hostPin" style="font-size:1.6rem; letter-spacing:.2em"></b></p>
+              <p class="hint">You'll see each answer privately on your phone. Keep the PIN to yourself.</p>
+              <div class="actions"><button class="small" id="newPin">New PIN</button></div>
+            </div>
+          </div>
+        </div>
         <div class="optrow" id="timerOpts"><span class="lbl">Clue timer:</span></div>
         <div class="optrow" id="answerOpts"><span class="lbl">Answer time after a buzz:</span></div>
         <div class="optrow"><span class="lbl">Sound:</span><button class="small" id="soundBtn2">Turn sound off</button><button class="small" id="soundTest">Test sound</button></div>
@@ -305,234 +316,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="boards.js"></script>
 <script>
 /* ---------- question data: 6 boards, 5 categories each (4 themed + 1 wild card), $100-$500 ---------- */
-const BOARDS = [
-{ id: "classic", title: "Classic Toronto", glyph: "TO", desc: "History, landmarks, city life and the screen.", theme: "linear-gradient(135deg,#2a4d96,#0b1b3a)", categories: [
-  { name: "Origins & History", clues: [
-    { q: "Toronto was incorporated as a city in 1834, dropping this name it had carried since 1793.", a: "What is York?" },
-    { q: "This lieutenant governor of Upper Canada founded the town of York in 1793.", a: "Who is John Graves Simcoe?" },
-    { q: "Toronto's first mayor, he later led the Upper Canada Rebellion of 1837.", a: "Who is William Lyon Mackenzie?" },
-    { q: "American forces captured and burned Fort York in the Battle of York in April of this year.", a: "What is 1813?" },
-    { q: "The name Toronto is widely traced to this Mohawk word, usually translated as \"where there are trees standing in the water\".", a: "What is tkaronto?" } ]},
-  { name: "Landmarks & Skyline", clues: [
-    { q: "Completed in 1976, this 553-metre tower was the world's tallest free-standing structure for more than 30 years.", a: "What is the CN Tower?" },
-    { q: "Opened in 1989 as the SkyDome, this stadium had the world's first fully retractable motorized roof.", a: "What is the Rogers Centre?" },
-    { q: "Nicknamed \"the Ex\", this annual fair at Exhibition Place dates back to 1879.", a: "What is the Canadian National Exhibition?" },
-    { q: "Daniel Libeskind's crystal-shaped addition to this museum on Bloor Street opened in 2007.", a: "What is the Royal Ontario Museum?" },
-    { q: "Casa Loma was built for this financier, who lost his fortune and the castle in the 1920s.", a: "Who is Sir Henry Pellatt?" } ]},
-  { name: "The City Today", clues: [
-    { q: "Toronto is the capital city of this province.", a: "What is Ontario?" },
-    { q: "Toronto's subways, streetcars and buses are run by this agency, known by three letters.", a: "What is the TTC (Toronto Transit Commission)?" },
-    { q: "Toronto's main international airport is named after this former prime minister.", a: "Who is Lester B. Pearson?" },
-    { q: "In 1998 Toronto amalgamated with Scarborough, North York, Etobicoke, York and this smaller borough.", a: "What is East York?" },
-    { q: "The twin curved towers of Toronto City Hall, opened in 1965, were designed by this Finnish architect.", a: "Who is Viljo Revell?" } ]},
-  { name: "Screen & Stage", clues: [
-    { q: "Along with Vancouver, Toronto's film and TV industry earned it this Hollywood-inspired nickname.", a: "What is Hollywood North?" },
-    { q: "Held every September, this festival hands out the People's Choice Award.", a: "What is the Toronto International Film Festival (TIFF)?" },
-    { q: "This CBC sitcom followed a Korean-Canadian family running a convenience store in Toronto.", a: "What is Kim's Convenience?" },
-    { q: "This Toronto-set teen drama franchise includes \"Junior High\" and \"The Next Generation\" and launched a future rap superstar.", a: "What is Degrassi?" },
-    { q: "Opened in 1894, Massey Hall was a gift to the city from this farm-machinery magnate.", a: "Who is Hart Massey?" } ]},
-  { name: "Sports", wild: true, clues: [
-    { q: "This team is the only NBA franchise based in Canada.", a: "Who are the Toronto Raptors?" },
-    { q: "The Toronto Blue Jays won back-to-back World Series titles in these two consecutive years.", a: "What are 1992 and 1993?" },
-    { q: "Toronto's CFL team, which has won the Grey Cup more times than any other franchise.", a: "Who are the Toronto Argonauts?" },
-    { q: "This Toronto-born rapper, founder of the OVO label, serves as a global ambassador for the Raptors.", a: "Who is Drake?" },
-    { q: "Before becoming the St. Patricks and then the Maple Leafs, Toronto's NHL club played under this name in the league's first season, 1917-18.", a: "What are the Toronto Arenas?" } ]}
-]},
-{ id: "sports", title: "Sports Night", glyph: "6IX", desc: "Leafs, Jays, Raptors and the buildings they play in.", theme: "linear-gradient(135deg,#1d4ed8,#b91c1c)", categories: [
-  { name: "Maple Leafs", clues: [
-    { q: "The Maple Leafs last won the Stanley Cup in this year.", a: "What is 1967?" },
-    { q: "The Leafs' home since 1999, it opened as the Air Canada Centre.", a: "What is Scotiabank Arena?" },
-    { q: "This American-born centre scored 69 goals for the Leafs in the 2023-24 season.", a: "Who is Auston Matthews?" },
-    { q: "Captain for a dozen seasons, he scored the empty-net goal that clinched the 1967 Cup.", a: "Who is George Armstrong?" },
-    { q: "This owner bought the Toronto St. Patricks in 1927 and renamed them the Maple Leafs.", a: "Who is Conn Smythe?" } ]},
-  { name: "Blue Jays", clues: [
-    { q: "The Blue Jays play their home games in this downtown stadium with a retractable roof.", a: "What is the Rogers Centre?" },
-    { q: "From 1977 to 1989 the Jays played at this stadium on the CNE grounds.", a: "What is Exhibition Stadium?" },
-    { q: "Joe Carter's 1993 World Series-winning home run came off this Phillies closer.", a: "Who is Mitch Williams?" },
-    { q: "In 2011 this second baseman became the first player inducted into the Hall of Fame as a Blue Jay.", a: "Who is Roberto Alomar?" },
-    { q: "The Jays' first-ever game, on a snowy April 7, 1977, was a win over this team.", a: "Who are the Chicago White Sox?" } ]},
-  { name: "Raptors", clues: [
-    { q: "The Raptors won their first NBA championship in this year.", a: "What is 2019?" },
-    { q: "He was named Finals MVP in 2019 and left for the Clippers a month later.", a: "Who is Kawhi Leonard?" },
-    { q: "\"Vinsanity\": this Raptor won the 2000 NBA Slam Dunk Contest.", a: "Who is Vince Carter?" },
-    { q: "Before moving to the Air Canada Centre in 1999, the Raptors played home games in this building.", a: "What is the SkyDome?" },
-    { q: "This point guard, nicknamed Mighty Mouse, was the Raptors' first-ever draft pick in 1995.", a: "Who is Damon Stoudamire?" } ]},
-  { name: "Venues", clues: [
-    { q: "The Leafs and Raptors share this arena at Bay and Lakeshore.", a: "What is Scotiabank Arena?" },
-    { q: "BMO Field at Exhibition Place is home to Toronto FC and this CFL team.", a: "Who are the Toronto Argonauts?" },
-    { q: "The Hockey Hall of Fame occupies a former Bank of Montreal building at Yonge and this street.", a: "What is Front Street?" },
-    { q: "Woodbine Racetrack hosts this stakes race, run every year since 1860 and renamed in 2023.", a: "What is the King's Plate (formerly the Queen's Plate)?" },
-    { q: "Canada's biggest tennis tournament is played at this stadium on the York University campus.", a: "What is Sobeys Stadium (formerly the Aviva Centre)?" } ]},
-  { name: "Toronto Firsts", wild: true, clues: [
-    { q: "Canada's first subway opened under Yonge Street in this year.", a: "What is 1954?" },
-    { q: "Doctors at the Hospital for Sick Children developed this vitamin-enriched infant cereal in 1930.", a: "What is Pablum?" },
-    { q: "Insulin was discovered in 1921 at this university.", a: "What is the University of Toronto?" },
-    { q: "This Toronto department store issued Canada's first mail-order catalogue in 1884.", a: "What is Eaton's?" },
-    { q: "Torontonian Norman Breakey invented this painting tool in 1940 but never profited from it.", a: "What is the paint roller?" } ]}
-]},
-{ id: "halloween", title: "Haunted Toronto", glyph: "BOO", desc: "Ghost stories, horror films and spooky history.", theme: "linear-gradient(135deg,#ea580c,#3b0764)", categories: [
-  { name: "Haunted Places", clues: [
-    { q: "This Gothic Revival castle on a hill is Toronto's best-known \"haunted\" tourist stop.", a: "What is Casa Loma?" },
-    { q: "This Bond Street museum, the last home of Toronto's first mayor, is famous for reported ghost sightings.", a: "What is Mackenzie House?" },
-    { q: "This 1864 jail on Gerrard Street, now part of a hospital, is a fixture of Toronto ghost tours.", a: "What is the Don Jail?" },
-    { q: "This disused \"ghost\" subway station beneath Bay station is used for film shoots.", a: "What is Lower Bay?" },
-    { q: "Toronto's oldest surviving lighthouse, on the Islands, is said to be haunted by a keeper murdered in 1815.", a: "What is the Gibraltar Point Lighthouse?" } ]},
-  { name: "Horror on Screen", clues: [
-    { q: "This Toronto-born director of The Fly and Videodrome is the king of body horror.", a: "Who is David Cronenberg?" },
-    { q: "Toronto City Hall doubled as Umbrella Corporation headquarters in this 2004 zombie sequel.", a: "What is Resident Evil: Apocalypse?" },
-    { q: "Guillermo del Toro's Best Picture winner, shot in Toronto in 2016, is about a woman and an amphibious creature.", a: "What is The Shape of Water?" },
-    { q: "The 2004 remake of this George Romero film was shot inside a Thornhill shopping mall.", a: "What is Dawn of the Dead?" },
-    { q: "This 1974 sorority-house slasher, shot in Toronto, is considered one of the first of its genre.", a: "What is Black Christmas?" } ]},
-  { name: "Spooky History", clues: [
-    { q: "Founded in 1850, this Cabbagetown burial ground has a suitably grim name.", a: "What is the Toronto Necropolis?" },
-    { q: "Glenn Gould and Timothy Eaton are buried in this large midtown cemetery.", a: "What is Mount Pleasant Cemetery?" },
-    { q: "The Great Fire of Toronto destroyed much of downtown in April of this year.", a: "What is 1904?" },
-    { q: "This spiral-staircase mansion's name translates from the Ojibwe for \"hill\", and it gave a famous avenue its name.", a: "What is Spadina House?" },
-    { q: "This American general died when Fort York's gunpowder magazine exploded during the Battle of York.", a: "Who is Zebulon Pike?" } ]},
-  { name: "Halloween Today", clues: [
-    { q: "Canada's Wonderland turns into this each October, with haunted mazes and scare actors.", a: "What is Halloween Haunt?" },
-    { q: "This haunted-attraction event has run at Exhibition Place every October since the 1990s.", a: "What is Screemers?" },
-    { q: "Toronto's biggest Halloween street party takes over Church Street in this neighbourhood.", a: "What is the Village (Church and Wellesley)?" },
-    { q: "Started in 2003, this annual shuffle of the undead through downtown is one of the world's oldest.", a: "What is the Toronto Zombie Walk?" },
-    { q: "On November 1, this Roncesvalles-area park lines its paths with hundreds of carved jack-o'-lanterns.", a: "What is Sorauren Park?" } ]},
-  { name: "Creatures & Critters", wild: true, clues: [
-    { q: "Toronto's unofficial mascot, this masked bandit defeated the city's \"animal-proof\" green bins.", a: "What is the raccoon?" },
-    { q: "Toronto is known for a dark-furred variety of this common park animal.", a: "What is the black squirrel?" },
-    { q: "The Toronto Zoo's giant pandas Er Shun and Da Mao arrived on loan from this country in 2013.", a: "What is China?" },
-    { q: "The Royal Ontario Museum's Bat Cave recreates a real cave on this Caribbean island.", a: "What is Jamaica?" },
-    { q: "Staff at the Hockey Hall of Fame tell of a ghost by this name, said to be a bank teller who died there in 1953.", a: "Who is Dorothy?" } ]}
-]},
-{ id: "food", title: "Hogtown Eats", glyph: "YUM", desc: "Markets, drinks, sweets and the dishes Toronto claims.", theme: "linear-gradient(135deg,#b45309,#166534)", categories: [
-  { name: "Iconic Eats", clues: [
-    { q: "The peameal bacon sandwich is the signature dish of this market at Front and Jarvis.", a: "What is St. Lawrence Market?" },
-    { q: "This spiced, flaky Caribbean pastry has been sold at Toronto subway stations for decades.", a: "What is the Jamaican patty?" },
-    { q: "Roti, curry wrapped in flatbread, came to Toronto with immigrants from this two-island Caribbean nation.", a: "What is Trinidad and Tobago?" },
-    { q: "Opened in 1929 on Victoria Street, this diner is often called Toronto's oldest restaurant.", a: "What is The Senator?" },
-    { q: "Toronto's nickname \"Hogtown\" comes from this huge 19th-century pork-packing company.", a: "What is the William Davies Company?" } ]},
-  { name: "Markets & Streets", clues: [
-    { q: "This bohemian market neighbourhood west of Spadina is a National Historic Site.", a: "What is Kensington Market?" },
-    { q: "Downtown Chinatown is centred on this avenue at Dundas.", a: "What is Spadina Avenue?" },
-    { q: "Greektown, home of the Taste of the Danforth festival, lines this avenue.", a: "What is the Danforth (Danforth Avenue)?" },
-    { q: "Little Italy, with its cafes and the Royal Cinema, runs along this street.", a: "What is College Street?" },
-    { q: "The Gerrard India Bazaar, Toronto's South Asian shopping strip, is on this street east of Coxwell.", a: "What is Gerrard Street East?" } ]},
-  { name: "Drinks", clues: [
-    { q: "This brewery makes its pilsner in a former railway roundhouse beside the CN Tower.", a: "What is Steam Whistle?" },
-    { q: "The Distillery District was once the home of this whisky maker, founded in 1832.", a: "What is Gooderham & Worts?" },
-    { q: "Ontario's government-run liquor retailer goes by these four letters.", a: "What is the LCBO?" },
-    { q: "This King Street West tavern, opened in 1849, claims to be Toronto's oldest.", a: "What is the Wheat Sheaf Tavern?" },
-    { q: "By the 1870s Gooderham & Worts was described as the largest distillery in this.", a: "What is the British Empire?" } ]},
-  { name: "Sweet Tooth", clues: [
-    { q: "This chocolate chain, founded in Toronto in 1913, is named after a War of 1812 heroine.", a: "What is Laura Secord?" },
-    { q: "These bite-sized cinnamon-sugar doughnuts are a CNE tradition.", a: "What are Tiny Tom doughnuts?" },
-    { q: "This wafer-and-coffee chocolate bar was created by Rowntree in Toronto in 1938.", a: "What is Coffee Crisp?" },
-    { q: "Jersey Milk and Crispy Crunch came from this Toronto chocolate company founded by William Neilson.", a: "What is Neilson?" },
-    { q: "Cadbury's Gladstone Avenue plant makes this caramel-filled bar with a famous \"secret\".", a: "What is Caramilk?" } ]},
-  { name: "Famous Torontonians", wild: true, clues: [
-    { q: "This Matrix star grew up in Toronto and attended several of its high schools.", a: "Who is Keanu Reeves?" },
-    { q: "This Toronto author wrote The Handmaid's Tale and Alias Grace.", a: "Who is Margaret Atwood?" },
-    { q: "Born on University Avenue in 1892, she became silent-film star \"America's Sweetheart\".", a: "Who is Mary Pickford?" },
-    { q: "This U of T professor coined \"the medium is the message\".", a: "Who is Marshall McLuhan?" },
-    { q: "This urbanist moved to Toronto in 1968 and helped stop the Spadina Expressway.", a: "Who is Jane Jacobs?" } ]}
-]},
-{ id: "city", title: "Streets & Subways", glyph: "TTC", desc: "Neighbourhoods, transit, the Islands and the streets.", theme: "linear-gradient(135deg,#b91c1c,#1e3a8a)", categories: [
-  { name: "Neighbourhoods", clues: [
-    { q: "This upscale shopping district north of Bloor was a hippie hangout in the 1960s.", a: "What is Yorkville?" },
-    { q: "This east-end neighbourhood is known for its boardwalk and Victoria Day fireworks.", a: "What is the Beaches (the Beach)?" },
-    { q: "This neighbourhood got its name from Irish immigrants who grew vegetables in their front yards.", a: "What is Cabbagetown?" },
-    { q: "Honest Ed's discount store stood at Bloor and Bathurst in this neighbourhood until 2016.", a: "What is the Annex?" },
-    { q: "This west-end neighbourhood stayed \"dry\", with no alcohol sales, from 1904 until 2000.", a: "What is the Junction?" } ]},
-  { name: "The TTC", clues: [
-    { q: "Toronto's first subway line opened under this street in 1954.", a: "What is Yonge Street?" },
-    { q: "Line 1 carries the names of these two streets.", a: "What are Yonge and University?" },
-    { q: "The 501 streetcar, one of the longest routes in North America, runs along this street.", a: "What is Queen Street?" },
-    { q: "Line 3, the Scarborough RT, closed for good in this year.", a: "What is 2023?" },
-    { q: "The \"ghost\" Lower Bay station was in regular service for only six months, during this year.", a: "What is 1966?" } ]},
-  { name: "Streets", clues: [
-    { q: "Long billed as the world's longest street, it divides Toronto's east from its west.", a: "What is Yonge Street?" },
-    { q: "Canada's big banks are headquartered on this street, a synonym for Canadian finance.", a: "What is Bay Street?" },
-    { q: "This street's West stretch is known for its boutiques, galleries and the old MuchMusic building.", a: "What is Queen Street?" },
-    { q: "This avenue's name comes from an Ojibwe word for \"hill\" or \"little hill\".", a: "What is Spadina Avenue?" },
-    { q: "In 2023 city council renamed Yonge-Dundas Square to this.", a: "What is Sankofa Square?" } ]},
-  { name: "Islands & Waterfront", clues: [
-    { q: "This small amusement park with an antique carousel is on Centre Island.", a: "What is Centreville?" },
-    { q: "The downtown airport on the Islands is named after this First World War flying ace.", a: "Who is Billy Bishop?" },
-    { q: "This Island beach is officially clothing-optional.", a: "What is Hanlan's Point?" },
-    { q: "This Island community of about 250 homes sits at the eastern end of the chain.", a: "What is Ward's Island?" },
-    { q: "The Islands were a peninsula until a storm cut the Eastern Gap in this year.", a: "What is 1858?" } ]},
-  { name: "Comedy", wild: true, clues: [
-    { q: "This improv theatre's Toronto branch launched John Candy, Eugene Levy and Catherine O'Hara.", a: "What is The Second City?" },
-    { q: "This 1976-84 sketch show about a tiny TV station grew out of Second City Toronto.", a: "What is SCTV?" },
-    { q: "Jim Carrey got his start in the 1970s at this Toronto comedy club chain founded by Mark Breslin.", a: "What is Yuk Yuk's?" },
-    { q: "This Scarborough native played Austin Powers and voiced Shrek.", a: "Who is Mike Myers?" },
-    { q: "Born in Toronto in 1944, he created Saturday Night Live.", a: "Who is Lorne Michaels?" } ]}
-]},
-{ id: "arts", title: "Lights & Sound", glyph: "ART", desc: "Music, television, theatre and the festivals.", theme: "linear-gradient(135deg,#7e22ce,#0e7490)", categories: [
-  { name: "Music", clues: [
-    { q: "This Scarborough-raised singer of \"Blinding Lights\" headlined the 2021 Super Bowl halftime show.", a: "Who is The Weeknd?" },
-    { q: "Formed in Willowdale in 1968, this prog-rock trio recorded \"Tom Sawyer\".", a: "Who are Rush?" },
-    { q: "This Scarborough band sang \"If I Had $1000000\" and the Big Bang Theory theme.", a: "Who are the Barenaked Ladies?" },
-    { q: "This rock legend was born in Toronto in 1945 and sang \"Heart of Gold\".", a: "Who is Neil Young?" },
-    { q: "The Rolling Stones played a surprise 1977 club show at this Spadina Avenue venue.", a: "What is the El Mocambo?" } ]},
-  { name: "Television", clues: [
-    { q: "This Toronto-made CBC sitcom created by Eugene and Dan Levy swept the comedy Emmys in 2020.", a: "What is Schitt's Creek?" },
-    { q: "This legal drama set in New York, with Meghan Markle in the cast, was shot in Toronto.", a: "What is Suits?" },
-    { q: "This dystopian series based on a Margaret Atwood novel is filmed in and around Toronto.", a: "What is The Handmaid's Tale?" },
-    { q: "Ernie Coombs hosted this CBC children's show with Casey and Finnegan from 1967 to 1996.", a: "What is Mr. Dressup?" },
-    { q: "Paul Gross played a Mountie in Chicago in this 1990s series shot mostly in Toronto.", a: "What is Due South?" } ]},
-  { name: "Theatre", clues: [
-    { q: "This family name is on Toronto's biggest theatre company and a street-sign-style marquee on King Street.", a: "What is Mirvish?" },
-    { q: "Opened in 1907, this King Street theatre is the oldest continuously operating legitimate theatre in North America.", a: "What is the Royal Alexandra Theatre?" },
-    { q: "The Elgin and this theatre form the world's last operating double-decker Edwardian theatre.", a: "What is the Winter Garden Theatre?" },
-    { q: "Phantom of the Opera ran for ten years at this Yonge Street theatre, now named for Ed Mirvish.", a: "What is the Pantages Theatre?" },
-    { q: "This opera house, opened in 2006, is home to the Canadian Opera Company and the National Ballet.", a: "What is the Four Seasons Centre for the Performing Arts?" } ]},
-  { name: "Festivals", clues: [
-    { q: "Canada's music awards, first handed out in Toronto in 1970, are named after broadcast regulator Pierre Juneau.", a: "What are the Junos?" },
-    { q: "This Caribbean carnival, with its Grand Parade along Lake Shore Boulevard, began in 1967.", a: "What is Caribana (Toronto Caribbean Carnival)?" },
-    { q: "North America's largest documentary film festival takes its name from these two words.", a: "What is Hot Docs?" },
-    { q: "This June festival's parade is one of the largest of its kind in the world.", a: "What is Pride Toronto?" },
-    { q: "This Toronto-based prize for the best Canadian album of the year is named after a star.", a: "What is the Polaris Music Prize?" } ]},
-  { name: "By the Numbers", wild: true, clues: [
-    { q: "Toronto's original telephone area code.", a: "What is 416?" },
-    { q: "Rounded to the nearest hundred thousand, Toronto's population in the 2021 census.", a: "What is 2.8 million?" },
-    { q: "After a 2018 cut, Toronto city council has this many wards.", a: "What is 25?" },
-    { q: "The 1998 amalgamation merged this many municipalities into one city.", a: "What is six?" },
-    { q: "Union Station, Canada's busiest transportation hub, opened in this year.", a: "What is 1927?" } ]}
-]},
-{ id: "laughs", title: "Landmarks & Laugh Tracks", glyph: "LOL", desc: "Toronto landmarks meet the sitcoms of the '80s to the 2010s.", theme: "linear-gradient(135deg,#0f766e,#c2410c)", categories: [
-  { name: "Skyline & Streets", clues: [
-    { q: "The EdgeWalk on this tower lets visitors walk hands-free around its outside, 356 metres above the ground.", a: "What is the CN Tower?" },
-    { q: "This wedge-shaped building at Front and Church, completed in 1892, was built for distiller George Gooderham.", a: "What is the Gooderham (Flatiron) Building?" },
-    { q: "The arches over the reflecting pool in Nathan Phillips Square are named for this ideal.", a: "What is freedom (the Freedom Arches)?" },
-    { q: "The giant illuminated 3D TORONTO sign in Nathan Phillips Square was installed for these games in 2015.", a: "What are the Pan Am Games?" },
-    { q: "This architect designed both Old City Hall, finished in 1899, and Casa Loma.", a: "Who is E. J. Lennox?" } ]},
-  { name: "Parks & Hidden Gems", clues: [
-    { q: "This big west-end park is home to Grenadier Pond and a small zoo.", a: "What is High Park?" },
-    { q: "These Scarborough cliffs were named by Elizabeth Simcoe after cliffs in Scarborough, England.", a: "What are the Scarborough Bluffs?" },
-    { q: "This attraction at the foot of the CN Tower has an underwater tunnel with a moving walkway.", a: "What is Ripley's Aquarium of Canada?" },
-    { q: "This Toronto-born architect designed the Art Gallery of Ontario's glass-and-wood renovation, opened in 2008.", a: "Who is Frank Gehry?" },
-    { q: "The Art Deco R.C. Harris water plant in the Beaches is nicknamed this.", a: "What is the Palace of Purification?" } ]},
-  { name: "'80s & '90s Sitcoms", clues: [
-    { q: "Jerry, George, Elaine and Kramer hang out at Monk's Café on this show.", a: "What is Seinfeld?" },
-    { q: "Dorothy, Rose, Blanche and Sophia share a house in Miami on this sitcom.", a: "What is The Golden Girls?" },
-    { q: "This Cheers spinoff followed a psychiatrist with a call-in radio show in Seattle.", a: "What is Frasier?" },
-    { q: "Michael J. Fox played young Republican Alex P. Keaton on this sitcom.", a: "What is Family Ties?" },
-    { q: "Judge Harry Stone presided over a Manhattan courtroom after dark on this NBC sitcom.", a: "What is Night Court?" } ]},
-  { name: "2000s & 2010s Sitcoms", clues: [
-    { q: "Michael Scott manages the Scranton branch of Dunder Mifflin on this show.", a: "What is The Office?" },
-    { q: "Sheldon and Leonard are Caltech physicists on this sitcom.", a: "What is The Big Bang Theory?" },
-    { q: "The Dunphys, the Pritchetts and the Tuckers are the families on this sitcom.", a: "What is Modern Family?" },
-    { q: "Leslie Knope works for the parks department of Pawnee, Indiana, on this show.", a: "What is Parks and Recreation?" },
-    { q: "Joel McHale leads a study group at Greendale, a community college, on this NBC sitcom.", a: "What is Community?" } ]},
-  { name: "Ontario-Born Sitcom Stars", wild: true, clues: [
-    { q: "This Toronto-born actor played lawyer Will Truman on Will & Grace.", a: "Who is Eric McCormack?" },
-    { q: "This Toronto-born actor played the magician Gob Bluth on Arrested Development.", a: "Who is Will Arnett?" },
-    { q: "This Toronto-born Kids in the Hall member played news director Dave Nelson on NewsRadio.", a: "Who is Dave Foley?" },
-    { q: "Born in Brantford, he played Bill McNeal on NewsRadio and voiced Troy McClure on The Simpsons.", a: "Who is Phil Hartman?" },
-    { q: "Born in Kirkland Lake, he played Dr. Jason Seaver on Growing Pains.", a: "Who is Alan Thicke?" } ]}
-]}
-];
+const BOARDS = window.TRIVIA_BOARDS;
 const VALUES = [100, 200, 300, 400, 500];
 
 /* ---------- state ---------- */
@@ -581,6 +368,7 @@ function showPicker() {
   $('gameView').hidden = true; $('pickerView').hidden = false; $('scoreStrip').hidden = true; $('hdrActions').hidden = true;
   $('subline').textContent = 'Pick a board. Each has four categories on its theme plus one wild card.';
   const p = $('picker'); p.innerHTML = '';
+  setTimeout(hostPublish, 0);
   BOARDS.forEach((b, i) => {
     const used = (usedByBoard[b.id] || []).length;
     const btn = document.createElement('button'); btn.className = 'pick'; btn.style.setProperty('--theme', b.theme);
@@ -611,6 +399,7 @@ function startBoard(id) {
   $('subline').textContent = 'Click a value to play. Answers are phrased in the question form.';
   renderBoard(); renderTeams();
   const first = nearestOpen(0, 0); if (first) first.focus();
+  hostPublish();
 }
 
 function renderBoard() {
@@ -649,6 +438,7 @@ function renderStrip(bumpIndex) {
 }
 function renderTeams(bumpIndex) {
   renderStrip(bumpIndex);
+  hostPublish();
   if (typeof buzz !== 'undefined') buzz.syncTeams();
   const el = $('teams'); el.innerHTML = '';
   const top = Math.max(...teams.map(t => t.score));
@@ -673,6 +463,8 @@ function editName(i, row, nameBtn) {
   inp.addEventListener('blur', commit);
   row.replaceChild(inp, nameBtn); inp.focus(); inp.select();
 }
+
+function hostPublish() { if (window.__host) window.__host.publish(); }
 
 /* ---------- sound effects (synthesised with Web Audio; no files) ---------- */
 const sfx = (() => {
@@ -796,7 +588,7 @@ const countdown = (() => {
     if (!last) last = ts;
     if (!paused) left -= (ts - last) / 1000;
     last = ts;
-    if (left <= 0) { left = 0; draw(); el().classList.add('up'); sfx.play('timeup'); raf = null; $('cPause').hidden = true; $('cReveal').focus(); return; }
+    if (left <= 0) { left = 0; draw(); el().classList.add('up'); sfx.play('timeup'); raf = null; $('cPause').hidden = true; $('cReveal').focus(); hostPublish(); return; }
     draw(); raf = requestAnimationFrame(frame);
   }
   return {
@@ -805,10 +597,11 @@ const countdown = (() => {
       if (!secs) { el().hidden = true; $('cPause').hidden = true; return; }
       total = left = secs; last = 0; paused = false; lastWhole = -1; label = text;
       el().hidden = false; el().classList.remove('up', 'warn'); $('cPause').hidden = false; $('cPause').textContent = 'Pause timer';
-      draw(); raf = requestAnimationFrame(frame);
+      draw(); raf = requestAnimationFrame(frame); hostPublish();
     },
-    toggle() { if (!raf) return; paused = !paused; $('cPause').textContent = paused ? 'Resume timer' : 'Pause timer'; draw(); },
+    toggle() { if (!raf) return; paused = !paused; $('cPause').textContent = paused ? 'Resume timer' : 'Pause timer'; draw(); hostPublish(); },
     stop() { if (raf) cancelAnimationFrame(raf); raf = null; paused = false; },
+    state() { return { on: !!raf || (total > 0 && left <= 0 && !$('cTimer').hidden), paused, left: Math.max(0, left), total, label }; },
     running() { return !!raf; }
   };
 })();
@@ -842,6 +635,7 @@ function openClue(ci, r) {
   // a Daily Double gets a moment for its fanfare before the clock starts
   if (dd) { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; setTimeout(() => { if (current && current.ci === ci && current.r === r) countdown.start(timerSecs, 'Time to buzz in'); }, 1400); }
   else countdown.start(timerSecs, 'Time to buzz in');
+  hostPublish();
 }
 function finish() {
   let key = null;
@@ -855,9 +649,10 @@ function finish() {
   if (tile) { tile.classList.add('used'); tile.tabIndex = -1; }
   const next = tile ? nearestOpen(+tile.dataset.r, +tile.dataset.c) : null;
   if (next) next.focus(); else if (tile) { sfx.play('round'); $('changeBoard').focus(); }
+  hostPublish();
   save();
 }
-$('cReveal').addEventListener('click', () => { if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; });
+$('cReveal').addEventListener('click', () => { if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); } });
 
@@ -953,7 +748,7 @@ const buzz = (() => {
     if (ref) { ref.child('players').off(); ref.child('buzzes').off(); }
     ref = db.ref('rooms/' + code);
     // The write doubles as the permission check: if the rules aren't set, the buzzer UI stays hidden and the game plays as before.
-    ref.update({ teams: teams.map(t => t.name), state: 'idle', winner: null, buzzes: null, renames: null, created: firebase.database.ServerValue.TIMESTAMP }).then(() => {
+    ref.update({ teams: teams.map(t => t.name), state: 'idle', winner: null, buzzes: null, renames: null, cmd: null, host: null, hostSeen: null, created: firebase.database.ServerValue.TIMESTAMP }).then(() => {
       enabled = true;
       try { localStorage.setItem('tv-trivia-room', code); } catch (e) {}
       $('roomCodeTxt').textContent = code; $('bigCode').textContent = code; $('buzzUrl').textContent = BUZZ_URL.replace(/^https?:\/\//, '');
@@ -972,6 +767,7 @@ const buzz = (() => {
         if (changed) { save(); renderTeams(); }
       }, disable);
       ref.child('buzzes').on('value', s => onBuzzes(s.val() || {}), disable);
+      if (window.__host) window.__host.attach(ref, code, db);
     }).catch(disable);
   }
   function renderPlayers() {
@@ -985,7 +781,7 @@ const buzz = (() => {
     if (!armed || locked) return;
     const list = Object.entries(all).map(([pid, b]) => ({ pid, ...b })).filter(b => b.at).sort((a, b) => a.at - b.at);
     if (!list.length) return;
-    const w = list[0]; locked = true;
+    const w = list[0]; locked = true; winnerInfo = { name: w.name, team: w.team };
     sfx.play('buzz');
     countdown.start(answerSecs, (w.name || 'Player') + ' to answer');
     ref.update({ state: 'locked', winner: { pid: w.pid, name: w.name, team: w.team, at: w.at } });
@@ -994,21 +790,25 @@ const buzz = (() => {
     document.querySelectorAll('#cAward button').forEach(b => b.classList.toggle('hot', Number(b.dataset.team) === w.team));
     const hot = document.querySelector('#cAward button.hot'); if (hot) hot.focus();
     $('cRearm').hidden = false;
+    hostPublish();
   }
+  let winnerInfo = null;
   return {
     start,
+    room() { return enabled ? { ref, code, db } : null; },
+    winner() { return winnerInfo; },
     syncTeams() { if (ref && enabled) { const j = JSON.stringify(teams.map(t => t.name)); if (j !== lastSynced) { lastSynced = j; ref.child('teams').set(JSON.parse(j)); } renderPlayers(); } },
     arm(label) {
       const line = $('cBuzz'); $('cRearm').hidden = true;
       if (!ref || !enabled) { line.hidden = true; return; }
-      armed = true; locked = false;
+      armed = true; locked = false; winnerInfo = null;
       ref.update({ state: 'armed', winner: null, buzzes: null, clue: label });
       line.hidden = false; line.innerHTML = '<span class="armed-dot"></span>Buzzers armed';
       document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot'));
       $('cRearm').hidden = false;
     },
     rearm() { if (current) this.arm($('cMeta').textContent); },
-    idle() { armed = false; locked = false; if (ref && enabled) ref.update({ state: 'idle', winner: null, buzzes: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
+    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', winner: null, buzzes: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
     renew() { if (!db) return; if (ref) ref.remove(); code = newCode(); openRoom(); }
   };
 })();
@@ -1018,6 +818,79 @@ function closeBuzz() { $('buzzOverlay').hidden = true; document.querySelector('.
 $('closeBuzz').addEventListener('click', closeBuzz);
 $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
+
+/* ---------- host remote: a phone that runs the game (host/) ---------- */
+window.__host = (() => {
+  let ref = null, code = null, pin = null, offset = 0, timer = null;
+  const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
+  function newPin() { pin = String(Math.floor(1000 + Math.random() * 9000)); try { localStorage.setItem('tv-trivia-hostpin', pin); } catch (e) {} show(); }
+  try { pin = localStorage.getItem('tv-trivia-hostpin'); } catch (e) {}
+  if (!/^\d{4}$/.test(pin || '')) pin = null;
+  function show() {
+    if (!code) return;
+    $('hostPin').textContent = pin; $('hostCode').textContent = code; $('hostUrl').textContent = HOST_URL.replace(/^https?:\/\//, '');
+    $('hostBox').hidden = false;
+    try { const q = qrcode(0, 'M'); q.addData(HOST_URL + '?room=' + code); q.make(); $('hostQr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) {}
+  }
+  function closePanels() { if (!$('teamsOverlay').hidden) closeTeams(); if (!$('buzzOverlay').hidden) closeBuzz(); }
+  function exec(c) {
+    const i = Number(c.team);
+    switch (c.type) {
+      case 'hello': ref.child('hostSeen').set({ nonce: String(c.nonce || '').slice(0, 20), at: firebase.database.ServerValue.TIMESTAMP }); break;
+      case 'pick': if (BOARDS.some(b => b.id === c.board)) { if (current) finish(); closePanels(); startBoard(c.board); } break;
+      case 'picker': if (current) finish(); closePanels(); showPicker(); break;
+      case 'open': { const r = Number(c.r), ci = Number(c.c); if (boardId && !current && r >= 0 && r < 5 && ci >= 0 && ci < 5 && !usedSet().has(ci + '-' + r)) { closePanels(); openClue(ci, r); } break; }
+      case 'reveal': if (current) $('cReveal').click(); break;
+      case 'right': if (current && teams[i]) { const b = document.querySelector('#cAward button.small:not(.neg)[data-team="' + i + '"]'); if (b) b.click(); } break;
+      case 'wrong': if (current && teams[i]) { const b = document.querySelector('#cAward button.neg[data-team="' + i + '"]'); if (b) b.click(); } break;
+      case 'close': if (current) finish(); break;
+      case 'rearm': if (current) buzz.rearm(); break;
+      case 'pause': if (current) countdown.toggle(); break;
+      case 'score': if (teams[i]) { const d = Math.max(-100000, Math.min(100000, Math.round(Number(c.delta) || 0))); teams[i].score += d; sfx.play(d >= 0 ? 'reveal' : 'wrong'); renderTeams(i); save(); } break;
+      case 'setscore': if (teams[i]) { teams[i].score = Math.max(-1e6, Math.min(1e6, Math.round(Number(c.value) || 0))); renderTeams(i); save(); } break;
+      case 'rename': if (teams[i] && typeof c.name === 'string') { const v = c.name.replace(/\s+/g, ' ').trim().slice(0, 20); if (v) { teams[i].name = v; save(); renderTeams(); } } break;
+      case 'addteam': $('addTeam').click(); break;
+      case 'removeteam': $('removeTeam').click(); break;
+      case 'resetscores': if (boardId) $('resetScores').click(); else { teams.forEach(t => t.score = 0); played = []; ddByBoard = {}; renderTeams(); save(); } break;
+      case 'resetboard': if (boardId && !current) $('resetBoard').click(); break;
+      case 'sound': sfx.set(!!c.on); renderSound(); break;
+    }
+    hostPublish();
+  }
+  function snapshot() {
+    const b = boardId ? board() : null, used = boardId ? usedSet() : new Set();
+    const out = {
+      boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
+      board: b ? b.id : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
+      teams: teams.map(t => ({ name: t.name, score: t.score })),
+      used: b ? [...used] : [], sound: sfx.on, clue: null
+    };
+    if (b && current) {
+      const st = countdown.state();
+      out.clue = { c: current.ci, r: current.r, dd: !$('cDD').hidden, value: Number(($('cMeta').textContent.match(/\$(\d+)/) || [0, 0])[1]),
+        revealed: !$('cA').hidden, winner: buzz.winner(),
+        timer: st.on ? { paused: st.paused, left: Math.round(st.left * 10) / 10, total: st.total, label: st.label, endsAt: st.paused ? null : Date.now() + offset + st.left * 1000 } : null };
+    }
+    return out;
+  }
+  return {
+    attach(r, c, db) {
+      if (ref) ref.child('cmd').off();
+      ref = r; code = c; if (!pin) newPin(); else show();
+      db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+      ref.child('cmd').on('child_added', s => {
+        const v = s.val() || {}; s.ref.remove();
+        if (String(v.pin) !== pin) return;
+        if (v.at && Date.now() + offset - v.at > 30000) return;   // ignore stale commands
+        try { exec(v); } catch (e) {}
+      });
+      this.publish();
+    },
+    publish() { if (!ref) return; clearTimeout(timer); timer = setTimeout(() => { try { ref.child('host').set(snapshot()); } catch (e) {} }, 80); },
+    newPin() { newPin(); }
+  };
+})();
+$('newPin').addEventListener('click', () => window.__host.newPin());
 
 /* ---------- boot ---------- */
 if (boardId) startBoard(boardId); else showPicker();
