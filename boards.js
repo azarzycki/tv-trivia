@@ -224,7 +224,7 @@ window.TRIVIA_BOARDS = [
     { q: "Born in Brantford, he played Bill McNeal on NewsRadio and voiced Troy McClure on The Simpsons.", a: "Who is Phil Hartman?" },
     { q: "Born in Kirkland Lake, he played Dr. Jason Seaver on Growing Pains.", a: "Who is Alan Thicke?" } ]}
 ]},
-{ id: "rad", title: "Big Hair & Headlines", glyph: "RAD", desc: "Celebrity gossip, music, fads and nighttime soaps from the '80s and '90s.", theme: "linear-gradient(135deg,#db2777,#0891b2)", categories: [
+{ id: "rad", title: "Big Hair & Headlines", glyph: "RAD", desc: "Celebrity gossip, music, fads and headlines from the '80s and '90s.", theme: "linear-gradient(135deg,#db2777,#0891b2)", categories: [
   { name: "Celebrity Weddings", clues: [
     { q: "In 1986 Prince Andrew married this redhead, nicknamed Fergie.", a: "Who is Sarah Ferguson?" },
     { q: "Madonna married this actor in 1985 on a Malibu clifftop while news helicopters circled overhead.", a: "Who is Sean Penn?" },
@@ -249,12 +249,44 @@ window.TRIVIA_BOARDS = [
     { q: "In the Spice Girls, Victoria Adams went by this nickname.", a: "What is Posh Spice?" },
     { q: "In 1999 Posh Spice married this English footballer.", a: "Who is David Beckham?" },
     { q: "In 1993 this singer swapped his name for an unpronounceable symbol.", a: "Who is Prince?" } ]},
-  { name: "Nighttime Soaps", wild: true, clues: [
+  { name: "Canadian Headlines", wild: true, clues: [
+    { q: "In 1988 the Edmonton Oilers traded Wayne Gretzky to this team.", a: "Who are the Los Angeles Kings?" },
+    { q: "In 1984 this pope drew huge crowds to an open-air Mass at Toronto's Downsview airfield.", a: "Who is Pope John Paul II?" },
+    { q: "This singer from Timmins, Ontario, released Come On Over in 1997, the best-selling album ever by a female country artist.", a: "Who is Shania Twain?" },
+    { q: "Toronto bid for the 1996 Summer Olympics but lost to this city.", a: "What is Atlanta?" },
+    { q: "Céline Dion won the 1988 Eurovision Song Contest representing this country.", a: "What is Switzerland?" } ]}
+]},
+{ id: "decades", title: "Decades Mixtape", glyph: "MIX", desc: "General trivia from the '70s, '80s and '90s, plus nighttime soaps.", theme: "linear-gradient(135deg,#ca8a04,#9333ea)", categories: [
+  { name: "The '70s", clues: [
+    { q: "This Swedish group won Eurovision in 1974 with \"Waterloo\".", a: "Who are ABBA?" },
+    { q: "Steve Jobs co-founded Apple in 1976 with this engineer.", a: "Who is Steve Wozniak?" },
+    { q: "This U.S. president resigned in 1974.", a: "Who is Richard Nixon?" },
+    { q: "Gary Dahl made a fortune in 1975 selling ordinary stones in a box as this.", a: "What is the Pet Rock?" },
+    { q: "In 1975 Canadian weather forecasts switched to this temperature scale.", a: "What is Celsius?" } ]},
+  { name: "The '80s", clues: [
+    { q: "This Nintendo plumber got his own hit game, Super ___ Bros., in 1985.", a: "Who is Mario?" },
+    { q: "The wall dividing this city came down in 1989.", a: "What is Berlin?" },
+    { q: "Pac-Man was first released in 1980 in this country.", a: "What is Japan?" },
+    { q: "Canada's one-dollar coin, introduced in 1987, got this nickname from the bird on it.", a: "What is the loonie?" },
+    { q: "Invented by two Montreal journalists in 1979, this question-and-answer board game was an '80s craze.", a: "What is Trivial Pursuit?" } ]},
+  { name: "The '90s", clues: [
+    { q: "This 1990s song by Los del Río set off a worldwide line-dance craze.", a: "What is the Macarena?" },
+    { q: "Dolly, the first mammal cloned from an adult cell, was this kind of animal.", a: "What is a sheep?" },
+    { q: "The fear that computers would fail when dates rolled over to 2000 was known by this three-character name.", a: "What is Y2K?" },
+    { q: "Canada's two-dollar coin, introduced in 1996, got this nickname.", a: "What is the toonie?" },
+    { q: "In 1999 Canada created this territory, its newest.", a: "What is Nunavut?" } ]},
+  { name: "Nighttime Soaps", clues: [
     { q: "\"Who shot J.R.?\" kept viewers guessing for months in 1980 on this oil-family soap.", a: "What is Dallas?" },
     { q: "Joan Collins played the scheming Alexis Carrington on this soap.", a: "What is Dynasty?" },
     { q: "Heather Locklear's Amanda Woodward ran an ad agency on this soap set around an L.A. apartment complex.", a: "What is Melrose Place?" },
     { q: "This Dallas spinoff followed Gary and Valene Ewing on a California cul-de-sac.", a: "What is Knots Landing?" },
-    { q: "Jane Wyman ruled a California wine empire as Angela Channing on this soap.", a: "What is Falcon Crest?" } ]}
+    { q: "Jane Wyman ruled a California wine empire as Angela Channing on this soap.", a: "What is Falcon Crest?" } ]},
+  { name: "Toronto Then", wild: true, clues: [
+    { q: "Ontario Place, with its Cinesphere dome, opened on the waterfront in this decade.", a: "What are the 1970s (1971)?" },
+    { q: "This downtown mall, with a glass roof and a flock of sculpted Canada geese, opened in 1977.", a: "What is the Eaton Centre?" },
+    { q: "This big zoo opened in Scarborough's Rouge Valley in 1974.", a: "What is the Toronto Zoo?" },
+    { q: "This round, glass-walled concert hall, home of the Toronto Symphony, opened in 1982.", a: "What is Roy Thomson Hall?" },
+    { q: "Canada's Wonderland opened in Vaughan in this year.", a: "What is 1981?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];
