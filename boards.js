@@ -223,6 +223,38 @@ window.TRIVIA_BOARDS = [
     { q: "This Toronto-born Kids in the Hall member played news director Dave Nelson on NewsRadio.", a: "Who is Dave Foley?" },
     { q: "Born in Brantford, he played Bill McNeal on NewsRadio and voiced Troy McClure on The Simpsons.", a: "Who is Phil Hartman?" },
     { q: "Born in Kirkland Lake, he played Dr. Jason Seaver on Growing Pains.", a: "Who is Alan Thicke?" } ]}
+]},
+{ id: "rad", title: "Big Hair & Headlines", glyph: "RAD", desc: "Celebrity gossip, music, fads and headlines from the '80s and '90s.", theme: "linear-gradient(135deg,#db2777,#0891b2)", categories: [
+  { name: "Celebrity Weddings", clues: [
+    { q: "In 1986 Prince Andrew married this redhead, nicknamed Fergie.", a: "Who is Sarah Ferguson?" },
+    { q: "Madonna married this actor in 1985 on a Malibu clifftop while news helicopters circled overhead.", a: "Who is Sean Penn?" },
+    { q: "Bruce Willis married this actress in 1987.", a: "Who is Demi Moore?" },
+    { q: "This supermodel married Richard Gere in Las Vegas in 1991.", a: "Who is Cindy Crawford?" },
+    { q: "In 1994 Lisa Marie Presley quietly married this pop star in the Dominican Republic.", a: "Who is Michael Jackson?" } ]},
+  { name: "Music Moments", clues: [
+    { q: "This 1985 charity concert was held in London and Philadelphia on the same day.", a: "What is Live Aid?" },
+    { q: "Michael Jackson co-wrote the 1985 charity single \"We Are the World\" with this singer.", a: "Who is Lionel Richie?" },
+    { q: "In 1990 this duo lost their Grammy after it came out that they didn't sing on their own records.", a: "Who are Milli Vanilli?" },
+    { q: "This Canadian's 1991 ballad spent a record 16 straight weeks at No. 1 in the UK.", a: "Who is Bryan Adams?" },
+    { q: "Michael Jackson's Thriller won a record eight Grammys in this year.", a: "What is 1984?" } ]},
+  { name: "Fads & Crazes", clues: [
+    { q: "This colourful cube puzzle, invented by a Hungarian architecture professor, was an early-'80s craze.", a: "What is the Rubik's Cube?" },
+    { q: "These furry, chattering electronic toys caused a holiday shopping frenzy in 1998.", a: "What are Furbies?" },
+    { q: "Ty's little bean-filled stuffed animals became a late-'90s collecting mania.", a: "What are Beanie Babies?" },
+    { q: "These dolls, each sold with adoption papers, sparked store stampedes at Christmas 1983.", a: "What are Cabbage Patch Kids?" },
+    { q: "The '90s cardboard discs called pogs took their name from the bottle caps of this Hawaiian juice.", a: "What is POG (passion fruit, orange and guava)?" } ]},
+  { name: "Celebrity Gossip", clues: [
+    { q: "The \"People's Princess\", she finalized her divorce from Prince Charles in 1996.", a: "Who is Princess Diana?" },
+    { q: "Brothers Liam and Noel Gallagher feuded constantly as the frontmen of this Britpop band.", a: "Who are Oasis?" },
+    { q: "In the Spice Girls, Victoria Adams went by this nickname.", a: "What is Posh Spice?" },
+    { q: "In 1999 Posh Spice married this English footballer.", a: "Who is David Beckham?" },
+    { q: "In 1993 this singer swapped his name for an unpronounceable symbol.", a: "Who is Prince?" } ]},
+  { name: "Canadian Headlines", wild: true, clues: [
+    { q: "In 1988 the Edmonton Oilers traded Wayne Gretzky to this team.", a: "Who are the Los Angeles Kings?" },
+    { q: "In 1984 this pope drew huge crowds to an open-air Mass at Toronto's Downsview airfield.", a: "Who is Pope John Paul II?" },
+    { q: "This singer from Timmins, Ontario, released Come On Over in 1997, the best-selling album ever by a female country artist.", a: "Who is Shania Twain?" },
+    { q: "Toronto bid for the 1996 Summer Olympics but lost to this city.", a: "What is Atlanta?" },
+    { q: "Céline Dion won the 1988 Eurovision Song Contest representing this country.", a: "What is Switzerland?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];

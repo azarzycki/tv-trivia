@@ -562,7 +562,7 @@ $('hdrActions').addEventListener('keydown', e => { if (e.key === 'ArrowDown' && 
 
 /* ---------- countdown ---------- */
 const TIMER_CHOICES = [0, 10, 15, 20, 30], ANSWER_CHOICES = [0, 5, 10, 15];
-let timerSecs = 15, answerSecs = 10;
+let timerSecs = 10, answerSecs = 10;
 try { const t = JSON.parse(localStorage.getItem('tv-trivia-timer') || 'null'); if (t) { if (TIMER_CHOICES.includes(t.clue)) timerSecs = t.clue; if (ANSWER_CHOICES.includes(t.answer)) answerSecs = t.answer; } } catch (e) {}
 function saveTimer() { try { localStorage.setItem('tv-trivia-timer', JSON.stringify({ clue: timerSecs, answer: answerSecs })); } catch (e) {} }
 function renderTimerOpts() {
