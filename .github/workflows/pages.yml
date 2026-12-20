@@ -3,7 +3,7 @@ name: Deploy game to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['index.html']
+    paths-ignore: ['android/**', '.github/workflows/build-apk.yml', 'README.md']
   workflow_dispatch:
 
 permissions:
