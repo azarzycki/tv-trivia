@@ -861,7 +861,7 @@ window.__host = (() => {
     const b = boardId ? board() : null, used = boardId ? usedSet() : new Set();
     const out = {
       boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
-      board: b ? b.id : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
+      board: b ? b.id : null, boardTitle: b ? b.title : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
       teams: teams.map(t => ({ name: t.name, score: t.score })),
       used: b ? [...used] : [], sound: sfx.on, clue: null
     };

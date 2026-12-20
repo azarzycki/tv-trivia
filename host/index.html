@@ -150,7 +150,17 @@ function initFirebase() {
   if (RECAPTCHA_SITE_KEY && firebase.appCheck) { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), true); } catch (e) {} }
   return app;
 }
-const BOARDS = window.TRIVIA_BOARDS || [], VALUES = window.TRIVIA_VALUES || [100, 200, 300, 400, 500];
+let BOARDS = window.TRIVIA_BOARDS || [], VALUES = window.TRIVIA_VALUES || [100, 200, 300, 400, 500];
+// If the TV is playing a board this phone doesn't have (the question file changed after the remote was opened),
+// fetch the latest question file, bypassing the cache, instead of falling back to the board picker.
+let refreshing = false;
+function refreshBoards() {
+  if (refreshing) return; refreshing = true;
+  const sc = document.createElement('script'); sc.src = '../boards.js?t=' + Date.now();
+  sc.onload = () => { BOARDS = window.TRIVIA_BOARDS || BOARDS; VALUES = window.TRIVIA_VALUES || VALUES; refreshing = false; render(); };
+  sc.onerror = () => { refreshing = false; setTimeout(refreshBoards, 3000); };
+  document.head.appendChild(sc);
+}
 const $ = id => document.getElementById(id);
 let db, ref, pin, code, S = null, offset = 0, editing = -1, tick = null;
 
@@ -193,6 +203,11 @@ $('joinBtn').addEventListener('click', connect);
 
 function render() {
   if (!S) return;
+  if (S.board && !BOARDS.some(x => x.id === S.board)) {
+    $('clueCard').hidden = true; $('board').hidden = true; $('boards').hidden = true; $('boardActions').hidden = true;
+    $('boardTitle').textContent = (S.boardTitle || 'New board') + ': loading questions…'; $('roundTxt').textContent = '';
+    renderTeams(); refreshBoards(); return;
+  }
   renderClue(); renderBoard(); renderTeams();
   $('bSound').textContent = S.sound ? 'Turn TV sound off' : 'Turn TV sound on';
 }
