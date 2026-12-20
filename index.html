@@ -820,6 +820,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
+const APP_VERSION = "2026-12-19.2";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -860,6 +861,7 @@ window.__host = (() => {
   function snapshot() {
     const b = boardId ? board() : null, used = boardId ? usedSet() : new Set();
     const out = {
+      ver: APP_VERSION,
       boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
       board: b ? b.id : null, boardTitle: b ? b.title : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
       teams: teams.map(t => ({ name: t.name, score: t.score })),

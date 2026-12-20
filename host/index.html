@@ -11,7 +11,7 @@
     --font-display: "Oswald", "Arial Narrow", Impact, sans-serif; --font-body: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif; color-scheme: dark; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; }
+  html, body { margin: 0; overscroll-behavior-y: none; }
   body { background: var(--bg); color: var(--fg); font-family: var(--font-body); padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); line-height: 1.4; }
   h1 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--gold); font-size: 1.3rem; margin: 0; }
   h2 { font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-size: .85rem; margin: 0 0 8px; }
@@ -135,6 +135,16 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>document.write('<script src="../boards.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
+const REMOTE_VERSION = "2026-12-19.2";   // keep in step with APP_VERSION in index.html
+function matchTvVersion(v) {
+  if (!v || v === REMOTE_VERSION) return false;
+  let last = ''; try { last = sessionStorage.getItem('host-reloaded-for') || ''; } catch (e) {}
+  if (last === v) return false;               // already tried once for this version; don't loop
+  try { sessionStorage.setItem('host-reloaded-for', v); } catch (e) {}
+  $('conn').textContent = 'Updating the remote…';
+  location.replace(location.pathname + '?room=' + encodeURIComponent(code) + '&r=' + Date.now());
+  return true;
+}
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyA-SnfxmXkksrwPJZJY8-GTFLQGLmGkc10",
   authDomain: "to-trivia.firebaseapp.com",
@@ -194,7 +204,12 @@ function connect() {
     done = true; seen.off();
     try { localStorage.setItem('host-room', code); localStorage.setItem('host-pin', pin); } catch (e) {}
     $('join').hidden = true; $('app').hidden = false; $('joinBtn').disabled = false; $('err').textContent = '';
-    ref.child('host').on('value', x => { S = x.val(); render(); });
+    ref.child('host').on('value', x => {
+      const v = x.val();
+      if (!v) { $('conn').textContent = 'Waiting for the TV…'; return; }   // keep the last screen while the TV reconnects
+      if (matchTvVersion(v.ver)) return;
+      S = v; $('conn').textContent = 'Connected'; render();
+    });
   }, () => fail('Could not reach that room.'));
   ref.child('cmd').push({ type: 'hello', pin, nonce, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => fail('Could not reach that room.'));
   setTimeout(() => fail('No answer from the TV. Check the room code and PIN, and that the game is open on the TV.'), 6000);
@@ -247,7 +262,7 @@ function renderClue() {
   if (!clue) { card.hidden = true; return; }
   const wasHidden = card.hidden;
   card.hidden = false; card.classList.toggle('dd', !!c.dd);
-  if (wasHidden) { vibrate(c.dd ? [60, 40, 60, 40, 120] : 40); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (wasHidden) { vibrate(c.dd ? [60, 40, 60, 40, 120] : 40); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   $('cMeta').textContent = cat.name + ' · $' + c.value + (c.dd ? ' · DAILY DOUBLE' : '');
   $('cQ').textContent = clue.q;
   $('cA').textContent = clue.a;
