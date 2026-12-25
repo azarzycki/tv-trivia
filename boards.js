@@ -287,6 +287,38 @@ window.TRIVIA_BOARDS = [
     { q: "This big zoo opened in Scarborough's Rouge Valley in 1974.", a: "What is the Toronto Zoo?" },
     { q: "This round, glass-walled concert hall, home of the Toronto Symphony, opened in 1982.", a: "What is Roy Thomson Hall?" },
     { q: "Canada's Wonderland opened in Vaughan in this year.", a: "What is 1981?" } ]}
+]},
+{ id: "badabing", title: "Bada Bing Grab Bag", glyph: "BING", desc: "The Sopranos, '70s and '80s pop culture, basketball and geography.", theme: "linear-gradient(135deg,#7f1d1d,#1e40af)", categories: [
+  { name: "The Sopranos", clues: [
+    { q: "The Sopranos is set in this U.S. state.", a: "What is New Jersey?" },
+    { q: "This actor played Tony Soprano.", a: "Who is James Gandolfini?" },
+    { q: "Tony and his crew do business in the back office of this strip club.", a: "What is the Bada Bing?" },
+    { q: "Tony confides in this psychiatrist, played by Lorraine Bracco.", a: "Who is Dr. Jennifer Melfi?" },
+    { q: "The series ended in 2007 with a sudden cut to black while this Journey song played.", a: "What is \"Don't Stop Believin'\"?" } ]},
+  { name: "'70s & '80s Music, Sports & Movies", clues: [
+    { q: "This 1977 space film introduced Luke Skywalker and Darth Vader.", a: "What is Star Wars?" },
+    { q: "Queen's six-minute 1975 single mixed ballad, opera and hard rock.", a: "What is \"Bohemian Rhapsody\"?" },
+    { q: "The U.S. hockey team's 1980 Olympic upset of the Soviet Union is known by this name.", a: "What is the Miracle on Ice?" },
+    { q: "Muhammad Ali beat George Foreman in 1974's \"Rumble in the Jungle\" in this country.", a: "What is Zaire (now the Democratic Republic of the Congo)?" },
+    { q: "This American ended Björn Borg's run of five straight Wimbledon titles in 1981.", a: "Who is John McEnroe?" } ]},
+  { name: "Basketball", clues: [
+    { q: "This Canadian invented basketball in 1891.", a: "Who is James Naismith?" },
+    { q: "Michael Jordan won six NBA championships with this team.", a: "Who are the Chicago Bulls?" },
+    { q: "The first game in NBA history, in 1946, was played in this city.", a: "What is Toronto?" },
+    { q: "This point guard from Victoria, B.C., won back-to-back NBA MVP awards in 2005 and 2006.", a: "Who is Steve Nash?" },
+    { q: "Naismith's first game used peach baskets and this kind of ball.", a: "What is a soccer ball?" } ]},
+  { name: "Geography", clues: [
+    { q: "This city is Canada's capital.", a: "What is Ottawa?" },
+    { q: "This river, the largest in South America, flows into the Atlantic from Brazil.", a: "What is the Amazon?" },
+    { q: "This is the world's largest hot desert.", a: "What is the Sahara?" },
+    { q: "Canada's coastline touches the Atlantic, the Pacific and this ocean.", a: "What is the Arctic Ocean?" },
+    { q: "This mountain kingdom is completely surrounded by South Africa.", a: "What is Lesotho?" } ]},
+  { name: "Toronto", wild: true, clues: [
+    { q: "This Great Lake lines Toronto's waterfront.", a: "What is Lake Ontario?" },
+    { q: "Founded as King's College in 1827, it is Toronto's oldest university.", a: "What is the University of Toronto?" },
+    { q: "Toronto's PATH network is the world's largest of these, by Guinness's count.", a: "What is an underground shopping complex?" },
+    { q: "This park near Jarvis and Carlton has a glass Palm House built in 1910.", a: "What is Allan Gardens?" },
+    { q: "The Leslie Street Spit, a man-made peninsula, is officially this park.", a: "What is Tommy Thompson Park?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];
