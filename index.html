@@ -154,6 +154,7 @@
   .timer.up .secs { color: var(--accent); }
   .timer.up .label { color: #ffb4a8; }
   .timer.paused .fill { opacity: .45; }
+  .clue .q.held { color: var(--muted); font-style: italic; }
   .optrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .optrow .lbl { color: var(--muted); font-size: .9rem; margin-right: 4px; }
   .optrow button[aria-pressed="true"] { background: var(--gold); color: #1a1a1a; border-color: var(--gold); }
@@ -267,6 +268,7 @@
             </div>
           </div>
         </div>
+        <div class="optrow" id="holdOpts"><span class="lbl">Question on the TV:</span><button class="small" id="holdOff">Show right away</button><button class="small" id="holdOn">Hold until the host shows it</button></div>
         <div class="optrow" id="timerOpts"><span class="lbl">Clue timer:</span></div>
         <div class="optrow" id="answerOpts"><span class="lbl">Answer time after a buzz:</span></div>
         <div class="optrow"><span class="lbl">Sound:</span><button class="small" id="soundBtn2">Turn sound off</button><button class="small" id="soundTest">Test sound</button></div>
@@ -304,6 +306,7 @@
     <div class="buzzin" id="cBuzz" hidden></div>
     <div class="award" id="cAward"></div>
     <div class="actions" style="justify-content:center">
+      <button class="small" id="cShowQ" hidden>Show question</button>
       <button class="small" id="cPause">Pause timer</button>
       <button class="small" id="cReveal">Reveal answer</button>
       <button class="small" id="cRearm" hidden>Re-arm buzzers</button>
@@ -611,13 +614,15 @@ $('cPause').addEventListener('click', () => countdown.toggle());
 let current = null;
 function openClue(ci, r) {
   const c = board().categories[ci], clue = c.clues[r], key = ci + '-' + r;
-  buzz.arm(c.name + ' $' + (VALUES[r] * multiplier()));
+  if (!holdQ) buzz.arm(c.name + ' $' + (VALUES[r] * multiplier()));
   const dd = ddKeys().has(key), value = VALUES[r] * multiplier() * (dd ? 2 : 1);
-  current = { ci, r };
+  current = { ci, r, qShown: !holdQ };
   $('cDD').hidden = !dd;
   $('clueCard').classList.toggle('dd', dd);
   $('cMeta').textContent = c.name + ' · $' + value + (dd ? ' (doubled)' : '');
-  $('cQ').textContent = clue.q;
+  $('cQ').textContent = holdQ ? 'Listen up: the host will read this clue.' : clue.q;
+  $('cQ').classList.toggle('held', holdQ);
+  $('cShowQ').hidden = !holdQ;
   const a = $('cA'); a.textContent = clue.a; a.hidden = true;
   const award = $('cAward'); award.innerHTML = '';
   teams.forEach((t, i) => {
@@ -632,11 +637,33 @@ function openClue(ci, r) {
   document.querySelector('.wrap').setAttribute('inert', '');   // D-pad stays inside the card
   $('cReveal').focus();
   sfx.play(dd ? 'daily' : 'open');
+  // Hold mode: no question, buzzers or clock until the host shows the question
+  if (holdQ) { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cShowQ').focus(); hostPublish(); return; }
   // a Daily Double gets a moment for its fanfare before the clock starts
   if (dd) { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; setTimeout(() => { if (current && current.ci === ci && current.r === r) countdown.start(timerSecs, 'Time to buzz in'); }, 1400); }
   else countdown.start(timerSecs, 'Time to buzz in');
   hostPublish();
 }
+function showQuestion() {
+  if (!current || current.qShown) return;
+  const c = board().categories[current.ci], r = current.r;
+  current.qShown = true;
+  $('cQ').textContent = c.clues[r].q; $('cQ').classList.remove('held');
+  $('cShowQ').hidden = true;
+  sfx.play('reveal');
+  buzz.arm(c.name + ' $' + (VALUES[r] * multiplier()));
+  countdown.start(timerSecs, 'Time to buzz in');
+  $('cReveal').focus();
+  hostPublish();
+}
+$('cShowQ').addEventListener('click', showQuestion);
+let holdQ = false;
+try { holdQ = localStorage.getItem('tv-trivia-holdq') === 'on'; } catch (e) {}
+function setHold(v) { holdQ = !!v; try { localStorage.setItem('tv-trivia-holdq', holdQ ? 'on' : 'off'); } catch (e) {} renderHold(); hostPublish(); }
+function renderHold() { $('holdOn').setAttribute('aria-pressed', String(holdQ)); $('holdOff').setAttribute('aria-pressed', String(!holdQ)); }
+$('holdOn').addEventListener('click', () => setHold(true));
+$('holdOff').addEventListener('click', () => setHold(false));
+renderHold();
 function finish() {
   let key = null;
   if (current) { key = current.ci + '-' + current.r; const s = usedSet(); s.add(key); usedByBoard[boardId] = [...s]; }
@@ -652,7 +679,7 @@ function finish() {
   hostPublish();
   save();
 }
-$('cReveal').addEventListener('click', () => { if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
+$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cQ').textContent = board().categories[current.ci].clues[current.r].q; $('cQ').classList.remove('held'); $('cShowQ').hidden = true; } if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); } });
 
@@ -820,7 +847,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2026-12-19.2";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2026-12-25.1";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -842,6 +869,8 @@ window.__host = (() => {
       case 'picker': if (current) finish(); closePanels(); showPicker(); break;
       case 'open': { const r = Number(c.r), ci = Number(c.c); if (boardId && !current && r >= 0 && r < 5 && ci >= 0 && ci < 5 && !usedSet().has(ci + '-' + r)) { closePanels(); openClue(ci, r); } break; }
       case 'reveal': if (current) $('cReveal').click(); break;
+      case 'showq': showQuestion(); break;
+      case 'holdq': setHold(!!c.on); break;
       case 'right': if (current && teams[i]) { const b = document.querySelector('#cAward button.small:not(.neg)[data-team="' + i + '"]'); if (b) b.click(); } break;
       case 'wrong': if (current && teams[i]) { const b = document.querySelector('#cAward button.neg[data-team="' + i + '"]'); if (b) b.click(); } break;
       case 'close': if (current) finish(); break;
@@ -865,12 +894,12 @@ window.__host = (() => {
       boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
       board: b ? b.id : null, boardTitle: b ? b.title : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
       teams: teams.map(t => ({ name: t.name, score: t.score })),
-      used: b ? [...used] : [], sound: sfx.on, clue: null
+      used: b ? [...used] : [], sound: sfx.on, holdQ, clue: null
     };
     if (b && current) {
       const st = countdown.state();
       out.clue = { c: current.ci, r: current.r, dd: !$('cDD').hidden, value: Number(($('cMeta').textContent.match(/\$(\d+)/) || [0, 0])[1]),
-        revealed: !$('cA').hidden, winner: buzz.winner(),
+        revealed: !$('cA').hidden, qShown: !!current.qShown, winner: buzz.winner(),
         timer: st.on ? { paused: st.paused, left: Math.round(st.left * 10) / 10, total: st.total, label: st.label, endsAt: st.paused ? null : Date.now() + offset + st.left * 1000 } : null };
     }
     return out;
