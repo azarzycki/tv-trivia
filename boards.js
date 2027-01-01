@@ -351,6 +351,38 @@ window.TRIVIA_BOARDS = [
     { q: "This singer from Mission, B.C., had 2012's song of the summer with \"Call Me Maybe\".", a: "Who is Carly Rae Jepsen?" },
     { q: "The 2014 Ice Bucket Challenge raised money for research into this disease.", a: "What is ALS?" },
     { q: "In 2013 \"selfie\" was named Word of the Year by this dictionary publisher.", a: "What is Oxford Dictionaries?" } ]}
+]},
+{ id: "traitors", title: "Traitors & Tiaras", glyph: "TNT", desc: "The Traitors US, Real Housewives of Beverly Hills, horror villains, famous authors and Canada.", theme: "linear-gradient(135deg,#4c1d95,#9f1239)", categories: [
+  { name: "The Traitors US", clues: [
+    { q: "This Scottish actor hosts The Traitors US in a parade of flamboyant outfits.", a: "Who is Alan Cumming?" },
+    { q: "The Traitors US streams on this NBCUniversal service.", a: "What is Peacock?" },
+    { q: "The Traitors US is filmed at this castle in the Scottish Highlands.", a: "What is Ardross Castle?" },
+    { q: "This Survivor legend won season 1 as a Traitor.", a: "Who is Cirie Fields?" },
+    { q: "This Love Island USA star won season 4 in 2026 as a Traitor, taking the whole pot.", a: "Who is Rob Rausch?" } ]},
+  { name: "Real Housewives of Beverly Hills", clues: [
+    { q: "The Real Housewives of Beverly Hills airs on this cable network.", a: "What is Bravo?" },
+    { q: "Lisa Vanderpump's restaurant SUR gave rise to this spinoff series.", a: "What is Vanderpump Rules?" },
+    { q: "Kyle Richards is the aunt of this famous hotel heiress.", a: "Who is Paris Hilton?" },
+    { q: "Kyle's husband Mauricio Umansky founded this luxury real estate firm.", a: "What is The Agency?" },
+    { q: "A season 9 feud over a rescue dog adopted from Vanderpump Dogs got this nickname.", a: "What is Puppygate?" } ]},
+  { name: "Hollywood Horror Villains", clues: [
+    { q: "This villain with a bladed glove stalks teenagers in their dreams on Elm Street.", a: "Who is Freddy Krueger?" },
+    { q: "This hockey-masked killer haunts Camp Crystal Lake in the Friday the 13th films.", a: "Who is Jason Voorhees?" },
+    { q: "This masked killer stalks Haddonfield, Illinois, in the Halloween films.", a: "Who is Michael Myers?" },
+    { q: "This doll, possessed by a killer's soul, first appeared in 1988's Child's Play.", a: "Who is Chucky?" },
+    { q: "In the Saw films, this puppet on a tricycle delivers Jigsaw's messages.", a: "Who is Billy?" } ]},
+  { name: "Famous Authors", clues: [
+    { q: "She wrote the Harry Potter series.", a: "Who is J.K. Rowling?" },
+    { q: "He wrote Carrie, The Shining and It.", a: "Who is Stephen King?" },
+    { q: "She wrote the Twilight series.", a: "Who is Stephenie Meyer?" },
+    { q: "His A Song of Ice and Fire novels became Game of Thrones.", a: "Who is George R.R. Martin?" },
+    { q: "This Prince Edward Island author published Anne of Green Gables in 1908.", a: "Who is L.M. Montgomery?" } ]},
+  { name: "Canada", wild: true, clues: [
+    { q: "This is Canada's official national winter sport.", a: "What is hockey?" },
+    { q: "Canada adopted the maple leaf flag in this year.", a: "What is 1965?" },
+    { q: "This is Canada's largest province by area.", a: "What is Quebec?" },
+    { q: "\"O Canada\" was first written in 1880 in this language.", a: "What is French?" },
+    { q: "This is Canada's only officially bilingual province.", a: "What is New Brunswick?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];
