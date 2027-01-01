@@ -185,17 +185,6 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
   @media (max-width: 480px) { .team { grid-template-columns: 1fr auto; } .team .score { grid-column: 2; } }
-  /* TV / wide screens: everything fits one 16:9 screen, no scrolling */
-  @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
-    body { overflow: hidden; height: 100%; }
-    .wrap { height: 100%; }
-    h1 { font-size: clamp(1.4rem, 2.6vw, 2.2rem); }
-    .sub { display: none; }
-    .tile { font-size: clamp(1.4rem, 4.2vh, 3.2rem); }
-    .cat { font-size: clamp(.8rem, 1.5vw, 1.15rem); }
-    .chip .s { font-size: clamp(1.4rem, 3.4vh, 2.2rem); }
-    .chip .n { font-size: clamp(.9rem, 2vh, 1.2rem); }
-  }
   .grecaptcha-badge { visibility: hidden; }
   .rc-note { font-size: .7rem; color: var(--muted); opacity: .7; }
   .rc-note a { color: inherit; }
@@ -268,57 +257,118 @@
   .keylist p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
   .keylist b { color: var(--gold); }
   @media (max-width: 620px) { .board { gap: 5px; } .arow { grid-template-columns: 1fr 1fr; } .arow .nm { grid-column: 1 / -1; } .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
-    .tcard { padding: 4px 10px; }
-    .tcard .sc { font-size: clamp(22px, 3.6vh, 34px); }
-    #gameView > .hint { display: none; }
-  }
 
-  /* TV screens: everything is sized from the viewport, so a TV browser that reports 960x540 fits the same as 1920x1080 */
-  @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
-    body { padding-block: 2vh 1.6vh; }
-    .wrap { gap: 1.4vh; max-width: none; }
-    header { flex-wrap: nowrap; gap: 1.2vw; }
-    h1 { font-size: 4.2vh; white-space: nowrap; }
-    .hdr { flex-wrap: nowrap; gap: .45vw; }
-    .hdr .lbl, button.small, .seg button { font-size: 1.12vw; }
-    .hdr button.small { padding: .45em .7em; border-radius: .5em; white-space: nowrap; }
-    .seg button { padding: .45em .75em; }
-    .roomchip { font-size: 1.25vw; padding: .3em .6em; white-space: nowrap; }
-    .strip { gap: 1vw; }
-    .tcard { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'nm nm' 'sc adj'; align-items: center; gap: .3vh 1vw; text-align: left; padding: .7vh 1.2vw; border-radius: 1.4vh; }
-    .tcard .nm, .tcard input { grid-area: nm; }
-    .tcard .sc { grid-area: sc; }
-    .tcard .adj { grid-area: adj; justify-content: flex-end; }
-    .tcard .nm, .tcard input { font-size: 2.8vh; border-bottom: 0; text-align: left; }
-    .tcard .sc { font-size: 4.6vh; line-height: 1; }
-    .tcard .adj { gap: .4vw; }
-    .tcard .adj button { font-size: 1.9vh; padding: .2em .5em; }
-    #gameView { gap: 1vh; }
-    .boardhead { font-size: 2.2vh; }
-    .boardname { font-size: 2.6vh; }
-    .board { grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 1vh; min-height: 0; }
-    .cat, .cat.wild { min-height: 0; padding: .9vh .5vw; font-size: 2.3vh; line-height: 1.15; border-radius: 1vh; }
-    .cat.wild small { font-size: 1.5vh; }
-    .tile { min-height: 0; font-size: 6vh; border-radius: 1vh; }
-    .tile:focus, .tile.cursor { transform: scale(1.05); }
-    /* clue card fits the screen too */
-    .clue { max-width: min(88vw, 150vh); max-height: 96vh; overflow: auto; padding: 3vh 2.4vw; gap: 1.8vh; }
-    .clue .meta { font-size: 2.4vh; }
-    .clue .q { font-size: 5vh; }
-    .clue .a { font-size: 5.4vh; }
-    .clue .ddbanner { font-size: 6vh; }
-    .buzzin { font-size: 3vh; }
-    .timer .secs { font-size: 4.4vh; }
-    .timer .track { height: 1.4vh; }
-    .timer .label { font-size: 1.8vh; }
-    .award { gap: .9vh; }
-    .arow { padding: .8vh 1vw; gap: .8vw; }
-    .arow .nm { font-size: 2.6vh; }
-    .arow .nm span { font-size: 2vh; }
-    .award button.ok, .award button.no { font-size: 2.3vh; padding: .6vh 1vw; }
-    .clue .actions button.small { font-size: 2.3vh; padding: .6vh 1vw; }
-    .sheet { max-height: 94vh; }
+  /* ---------- page frame: one full-height flex column; the last child takes whatever is left ---------- */
+  .wrap { display: flex; flex-direction: column; gap: 12px; }
+  header, .strip { flex: none; }
+  header { flex-wrap: nowrap; justify-content: flex-start; }
+  .boardhead { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+  .hdr { display: flex; align-items: center; gap: 10px; flex: none; }
+  #pickerView, #gameView { flex: 1 1 auto; min-height: 0; }
+  #gameView { display: flex; flex-direction: column; gap: 10px; }
+  .board { flex: 1 1 auto; }
+  /* ---------- popup menu ---------- */
+  .menuover { align-items: flex-start; justify-content: flex-end; background: rgba(3,8,40,.6); }
+  .menu { background: var(--board); border: 2px solid var(--gold); border-radius: 14px; padding: 12px; display: grid; gap: 8px; width: min(340px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .menu button.small { text-align: left; padding: 10px 14px; }
+  .menu .mrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 0 14px; font-weight: 600; }
+  .menu #fixBtn { background: var(--gold); color: var(--board); border-color: var(--gold); }
+  /* ---------- panels ---------- */
+  .sheet h2 { margin: 0 0 8px; color: var(--gold); font-size: 1.15rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .sheet .hint { text-align: left; }
+  .sheet .foot { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+  .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px 28px; align-items: start; }
+  .opt { margin-bottom: 12px; }
+  .opt .lbl { display: block; color: var(--muted); margin-bottom: 4px; font-size: .9rem; }
+  .optrow { margin-top: 0; }
+  .keylist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 18px; }
+  .keylist h3 { margin-top: 0; }
+  .qrbox { background: #fff; padding: 10px; width: 236px; height: 236px; max-width: 100%; }
+  .qrbox svg { width: 100%; height: 100%; display: block; }
+
+  /* ---------- TV and desktop: always exactly one screen, never scrolls ----------
+     --u is 1% of the height of the largest 16:9 area that fits, so a TV browser reporting 960x540 looks the same as 1920x1080.
+     --f is a shrink factor set by fit() when a clue or panel has more text than usual. */
+  @media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+    :root { --u: min(1vh, .5625vw); }
+    html, body { height: 100%; overflow: hidden; }
+    body { padding-block: calc(2 * var(--u)) calc(1.8 * var(--u)); padding-left: calc(2.4 * var(--u)); padding-right: calc(2.4 * var(--u)); }
+    .wrap { height: 100%; min-height: 0; max-width: none; gap: calc(1.4 * var(--u)); }
+    .sub, #gameView > .hint { display: none; }
+    header { gap: calc(3 * var(--u)); }
+    h1 { font-size: calc(4.4 * var(--u)); white-space: nowrap; }
+    .boardname { font-size: calc(3 * var(--u)); }
+    .round { font-size: calc(2 * var(--u)); }
+    .hdr { gap: calc(1.4 * var(--u)); }
+    .roomchip { font-size: calc(2.8 * var(--u)); padding: .25em .6em; white-space: nowrap; }
+    .roomchip small { font-size: .65em; }
+    button.small, .seg button { font-size: calc(2.5 * var(--u) * var(--f, 1)); }
+    button.small { padding: .4em .8em; border-radius: .5em; white-space: nowrap; }
+    /* score cards */
+    .strip { gap: calc(1.6 * var(--u)); grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+    .tcard { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'nm nm' 'sc adj'; align-items: center; gap: calc(.3 * var(--u)) calc(1.6 * var(--u)); text-align: left; padding: calc(.7 * var(--u)) calc(2 * var(--u)); border-radius: calc(1.4 * var(--u)); }
+    .tcard .nm, .tcard input { grid-area: nm; font-size: calc(2.9 * var(--u)); border-bottom: 0; text-align: left; }
+    .tcard .sc { grid-area: sc; font-size: calc(4.8 * var(--u)); line-height: 1; }
+    .tcard .adj { grid-area: adj; justify-content: flex-end; gap: calc(.8 * var(--u)); }
+    .tcard .adj button { font-size: calc(2 * var(--u)); padding: .2em .5em; }
+    /* board */
+    .board { grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: calc(1 * var(--u)); min-height: 0; }
+    .cat, .cat.wild { min-height: 0; padding: calc(.9 * var(--u)); font-size: calc(2.4 * var(--u)); line-height: 1.15; border-radius: calc(1 * var(--u)); }
+    .cat.wild small { font-size: calc(1.5 * var(--u)); }
+    .tile { min-height: 0; font-size: calc(6 * var(--u)); border-radius: calc(1 * var(--u)); }
+    .tile:focus, .tile.cursor { transform: scale(1.04); }
+    /* board picker: columns and rows are set from the number of boards; --pk shrinks the text as rows are added */
+    .picker { height: 100%; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr)); gap: calc(1.6 * var(--u)); }
+    .pick { min-height: 0; padding: calc(1.6 * var(--u) * var(--pk, 1)) calc(1.8 * var(--u) * var(--pk, 1)); gap: calc(.8 * var(--u) * var(--pk, 1)); border-radius: calc(1.6 * var(--u)); align-content: center; }
+    .pick .glyph { font-size: calc(6.4 * var(--u) * var(--pk, 1)); }
+    .pick .t { font-size: calc(2.9 * var(--u) * var(--pk, 1)); line-height: 1.12; letter-spacing: .02em; font-weight: 700; }
+    .pick .d { font-size: calc(2.1 * var(--u) * var(--pk, 1)); line-height: 1.25; }
+    .pick .done { top: calc(1 * var(--u)); right: calc(1 * var(--u)); font-size: calc(1.7 * var(--u) * var(--pk, 1)); border-radius: calc(.6 * var(--u)); }
+    .pick:focus, .pick:hover { transform: scale(1.03); z-index: 2; }
+    /* menu */
+    .overlay { padding: calc(2 * var(--u)); }
+    .menu { width: calc(52 * var(--u)); gap: calc(.9 * var(--u)); padding: calc(1.6 * var(--u)); border-radius: calc(1.8 * var(--u)); max-height: 100%; }
+    .menu button.small { font-size: calc(2.8 * var(--u) * var(--f, 1)); padding: .5em .8em; }
+    .menu .mrow { font-size: calc(2.8 * var(--u) * var(--f, 1)); }
+    .menu .seg button { font-size: calc(2.8 * var(--u) * var(--f, 1)); padding: .35em .8em; }
+    /* clue card */
+    .clue { max-width: calc(156 * var(--u)); max-height: calc(100vh - 4 * var(--u)); overflow: auto; padding: calc(3 * var(--u) * var(--f, 1)) calc(4 * var(--u)); gap: calc(1.8 * var(--u) * var(--f, 1)); }
+    .clue .meta { font-size: calc(2.5 * var(--u) * var(--f, 1)); }
+    .clue .q { font-size: calc(5.2 * var(--u) * var(--f, 1)); }
+    .clue .a { font-size: calc(5.6 * var(--u) * var(--f, 1)); }
+    .clue .ddbanner { font-size: calc(6 * var(--u) * var(--f, 1)); line-height: 1.1; }
+    .buzzin { font-size: calc(3.2 * var(--u) * var(--f, 1)); }
+    .timer .secs { font-size: calc(4.6 * var(--u) * var(--f, 1)); line-height: 1; }
+    .timer .track { height: calc(1.4 * var(--u)); }
+    .timer .label { font-size: calc(1.9 * var(--u) * var(--f, 1)); margin-top: 0; }
+    .timer { gap: calc(1 * var(--u)) calc(2 * var(--u)); }
+    .award { gap: calc(.9 * var(--u) * var(--f, 1)); }
+    .arow { padding: calc(.7 * var(--u) * var(--f, 1)) calc(1.8 * var(--u)); gap: calc(1.4 * var(--u)); border-radius: calc(1.4 * var(--u)); }
+    .arow .nm { font-size: calc(2.9 * var(--u) * var(--f, 1)); }
+    .arow .nm span { font-size: .8em; }
+    .award button.ok, .award button.no { font-size: calc(2.5 * var(--u) * var(--f, 1)); padding: .35em .8em; }
+    .clue .actions { margin-top: 0; }
+    /* panels */
+    .sheet { max-width: calc(172 * var(--u)); max-height: calc(100vh - 4 * var(--u)); padding: calc(2.6 * var(--u)) calc(3.4 * var(--u)); border-radius: calc(2 * var(--u)); font-size: calc(2.5 * var(--u) * var(--f, 1)); }
+    .sheet.narrow { max-width: calc(130 * var(--u)); }
+    .sheet h2 { font-size: 1.2em; margin-bottom: .4em; }
+    .sheet .hint, .sheet .lbl, .sheet .muted { font-size: .9em; margin-top: .4em; }
+    .sheet .bigcode { font-size: 2.6em; }
+    .sheet .foot { margin-top: calc(1.8 * var(--u) * var(--f, 1)); }
+    .sheet .actions { margin-top: .5em; gap: .4em; }
+    .setgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 calc(4 * var(--u)); }
+    .opt { margin-bottom: .55em; }
+    .opt .lbl { margin: 0 0 .2em; }
+    .sheet .team .name, .sheet .team input { font-size: 1em; padding: .25em .5em; }
+    .sheet .score { font-size: 1.4em; }
+    .buzzpanel { gap: calc(4 * var(--u)); align-items: center; }
+    .qrbox { width: calc(44 * var(--u) * var(--f, 1)); height: calc(44 * var(--u) * var(--f, 1)); padding: calc(1.6 * var(--u)); }
+    .players span { font-size: .9em; padding: .15em .5em; }
+    .keylist { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 calc(2.4 * var(--u)); }
+    .keylist > div { min-width: 0; }
+    .keylist h3 { font-size: .95em; margin: 0 0 .3em; letter-spacing: .02em; }
+    .keylist p { font-size: .82em; line-height: 1.25; margin: 0 0 .45em; }
+    .toast { font-size: calc(2.6 * var(--u)); }
   }
 </style>
 </head>
@@ -326,21 +376,11 @@
 <canvas id="confetti"></canvas>
 <div class="wrap">
   <header>
-    <div class="titleblock">
-      <h1>TORONTO TRIVIA</h1>
-      <p class="sub" id="subline">Pick a board. Each has four categories on its theme plus one wild card.</p>
-    </div>
-    <div class="actions hdr" id="hdrActions" hidden>
-      <span class="lbl">Teams</span>
-      <div class="seg" id="teamSeg" role="group" aria-label="Number of teams"></div>
+    <h1>TORONTO TRIVIA</h1>
+    <div class="boardhead"><span class="boardname" id="boardName"></span><span class="round" id="roundBadge" hidden></span></div>
+    <div class="hdr" id="hdrActions">
       <span class="roomchip" id="roomChip" hidden><small>ROOM</small><span id="roomCodeTxt"></span></span>
-      <button class="small" id="openBuzz" hidden>Buzzers</button>
-      <button class="small" id="soundBtn" aria-pressed="true">Sound on</button>
-      <button class="small" id="fixBtn" hidden>Fix last clue</button>
-      <button class="small" id="keyBtn">Answer key</button>
-      <button class="small" id="newGame">New game</button>
-      <button class="small" id="openTeams">Settings</button>
-      <button class="small" id="changeBoard">Change board</button>
+      <button class="small" id="menuBtn" aria-haspopup="dialog">☰ Menu</button>
     </div>
   </header>
   <section class="strip" id="scoreStrip" hidden aria-label="Team scores"></section>
@@ -350,31 +390,61 @@
   </section>
 
   <section id="gameView" hidden>
-    <div class="boardhead"><span class="boardname" id="boardName"></span><span class="round" id="roundBadge" hidden></span></div>
     <div class="board" id="board"></div>
     <p class="hint">Pick a value to open a clue. Give or take the points with Correct or Wrong for each team. Scores save on this device.</p>
   </section>
 </div>
 
+<div class="overlay menuover" id="menuOverlay" hidden>
+  <div class="menu" role="dialog" aria-modal="true" aria-label="Menu">
+    <button class="small" id="fixBtn" hidden>Fix last clue</button>
+    <button class="small" id="changeBoard">Change board</button>
+    <button class="small" id="openBuzz" hidden>Player buzzers</button>
+    <button class="small" id="openHost" hidden>Host remote</button>
+    <div class="mrow"><span>Teams</span><div class="seg" id="teamSeg" role="group" aria-label="Number of teams"></div></div>
+    <button class="small" id="openTeams">Settings</button>
+    <button class="small" id="soundBtn" aria-pressed="true">Sound: on</button>
+    <button class="small" id="keyBtn">Answer key</button>
+    <button class="small" id="openExport">Export questions</button>
+    <button class="small" id="newGame">New game</button>
+    <button class="small" id="closeMenu">Close menu</button>
+  </div>
+</div>
+
 <div class="overlay" id="buzzOverlay" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Phone buzzers">
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-label="Player buzzers">
     <div class="buzzpanel">
-      <div class="qr" id="qr"></div>
+      <div class="qrbox" id="qr"></div>
       <div>
-        <h2 style="margin:0 0 6px; font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; font-size: .95rem; color: var(--muted)">Buzz in from your phone</h2>
+        <h2>Buzz in from your phone</h2>
         <div class="bigcode" id="bigCode"></div>
-        <p class="hint" style="font-size:1.05rem">Scan the code, or open <b id="buzzUrl"></b> and enter the room code. Pick your team and give it a name from your phone, then buzz when a clue is up. First buzz wins; the TV highlights that team's award buttons.</p>
+        <p class="hint">Scan the code, or open <b id="buzzUrl"></b> and enter the room code. Pick your team, name it if you like, then buzz when a clue is up.</p>
         <div class="players" id="players"><span class="hint">Nobody has joined yet.</span></div>
-        <div class="actions"><button class="small" id="newRoom">New room code</button><button class="small" id="closeBuzz">Back to the board</button></div>
       </div>
     </div>
+    <div class="foot"><button class="small" id="closeBuzz">Done</button><button class="small" id="newRoom">New room code</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="hostOverlay" hidden>
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-label="Host remote">
+    <div class="buzzpanel" id="hostBox" hidden>
+      <div class="qrbox" id="hostQr"></div>
+      <div>
+        <h2>Run the game from your phone</h2>
+        <p class="hint">Scan the code, or open <b id="hostUrl"></b> and enter room <b id="hostCode"></b>. Then type this PIN:</p>
+        <div class="bigcode" id="hostPin"></div>
+        <p class="hint">You'll see each answer privately on your phone. Anyone who can see this screen can read the PIN, so make a new one if players were watching.</p>
+      </div>
+    </div>
+    <div class="foot"><button class="small" id="closeHost">Done</button><button class="small" id="newPin">New PIN</button></div>
   </div>
 </div>
 
 <div class="overlay" id="hostLost" hidden style="z-index:40">
-  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="hostLostTitle" style="max-width:720px; text-align:center">
-    <div class="bigcode" id="hostLostTitle" style="font-size:2rem; letter-spacing:.06em">Host remote disconnected</div>
-    <p class="hint" style="font-size:1.15rem">Reconnect the host remote to keep questions off the TV, or continue with questions shown on the TV.</p>
+  <div class="sheet narrow" role="alertdialog" aria-modal="true" aria-labelledby="hostLostTitle">
+    <h2 id="hostLostTitle">Host remote disconnected</h2>
+    <p class="hint">Reconnect the host remote to keep questions off the TV, or continue with questions shown on the TV.</p>
     <p class="hint" id="hostLostCode"></p>
     <div class="actions" style="justify-content:center"><button class="small" id="hostLostOk">Continue on the TV</button></div>
   </div>
@@ -382,63 +452,50 @@
 
 <div class="overlay" id="keyOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Host answer key">
-    <h2 style="margin:0 0 6px; color: var(--gold)">Host answer key</h2>
-    <p class="hint" style="text-align:left">Everyone watching the TV can see this list.</p>
+    <h2>Answer key <span class="muted" style="font-weight:400; text-transform:none; letter-spacing:0">Everyone watching the TV can see this</span></h2>
     <div class="keylist" id="keyList"></div>
-    <div class="actions" style="justify-content:center; margin-top:14px"><button class="small" id="closeKey">Close</button></div>
+    <div class="foot"><button class="small" id="closeKey">Done</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="exportOverlay" hidden>
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-label="Export questions">
+    <h2>Export questions</h2>
+    <p class="hint">Copies every board with its answers. The box fills in when you choose a format.</p>
+    <div class="actions">
+      <button class="small" id="exCsv">Copy as CSV</button>
+      <button class="small" id="exJson">Copy as JSON</button>
+      <button class="small" id="exText">Copy as plain text</button>
+    </div>
+    <textarea id="exOut" readonly aria-label="Exported question set"></textarea>
+    <div class="foot"><button class="small" id="closeExport">Done</button></div>
   </div>
 </div>
 
 <div class="overlay" id="teamsOverlay" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Teams and settings">
-    <div class="row">
-      <section class="panel">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="setgrid">
+      <section>
         <h2>Teams</h2>
         <div class="teams" id="teams"></div>
         <div class="actions">
           <button class="small" id="addTeam">Add team</button>
-          <button class="small" id="removeTeam">Remove last team</button>
+          <button class="small" id="removeTeam">Remove last</button>
           <button class="small" id="resetScores">Reset scores</button>
           <button class="small" id="resetBoard">Reset this board</button>
         </div>
-        <p class="hint">Up to four teams. Name teams from a phone (see Buzzers) to avoid the TV keyboard; selecting a name here also works. Team names are remembered on this device. Keep the scores running into a second board and the points double with a Daily Double hidden on the board; a third board doubles again with two.</p>
-        <div id="hostBox" hidden style="margin-top:14px; border-top:1px solid var(--tile-hi); padding-top:12px">
-          <h2>Host remote</h2>
-          <div class="buzzpanel" style="grid-template-columns: auto 1fr; gap:16px">
-            <div class="qr" id="hostQr" style="width:150px;height:150px;padding:8px"></div>
-            <div>
-              <p class="hint" style="margin-top:0; font-size:1rem">Run the game from your phone: open <b id="hostUrl"></b>, room <b id="hostCode"></b>, PIN <b class="bigcode" id="hostPin" style="font-size:1.6rem; letter-spacing:.2em"></b></p>
-              <p class="hint">You'll see each answer privately on your phone. Keep the PIN to yourself.</p>
-              <div class="actions"><button class="small" id="newPin">New PIN</button></div>
-            </div>
-          </div>
-        </div>
-        <div class="optrow" id="qOpts"><span class="lbl">Question on the TV:</span><button class="small" id="qAuto">Hidden while a host remote is connected</button><button class="small" id="qAlways">Always shown</button></div>
-        <div class="optrow" id="holdOpts"><span class="lbl">Buzzers while the host reads:</span><button class="small" id="holdOff">Open right away</button><button class="small" id="holdOn">Locked until the host is done</button></div>
-        <div class="optrow" id="timerOpts"><span class="lbl">Clue timer:</span></div>
-        <div class="optrow" id="answerOpts"><span class="lbl">Answer time after a buzz:</span></div>
-        <div class="optrow"><span class="lbl">Sound:</span><button class="small" id="soundBtn2">Turn sound off</button><button class="small" id="soundTest">Test sound</button></div>
+        <p class="hint">Teams can be named from a phone, which avoids the TV keyboard. Keep the scores running into a second board and its points double.</p>
       </section>
-
-      <section class="panel">
-        <h2>Export the question set</h2>
-        <div class="actions">
-          <button class="small" id="exToggle">Show export tools</button>
-        </div>
-        <p class="hint">Hidden by default so the answers never show on the game screen.</p>
-        <div id="exTools" hidden>
-          <div class="actions">
-            <button class="small" id="exCsv">Copy as CSV</button>
-            <button class="small" id="exJson">Copy as JSON</button>
-            <button class="small" id="exText">Copy as plain text</button>
-          </div>
-          <textarea id="exOut" readonly aria-label="Exported question set"></textarea>
-          <p class="hint">Exports cover every board. The box shows the same text for manual copying.</p>
-        </div>
+      <section>
+        <h2>Game</h2>
+        <div class="opt"><span class="lbl">Question on the TV</span><div class="optrow" id="qOpts"><button class="small" id="qAuto">Hidden while a host is connected</button><button class="small" id="qAlways">Always shown</button></div></div>
+        <div class="opt"><span class="lbl">Buzzers while the host reads</span><div class="optrow" id="holdOpts"><button class="small" id="holdOff">Open right away</button><button class="small" id="holdOn">Locked until done</button></div></div>
+        <div class="opt"><span class="lbl">Time to buzz in</span><div class="optrow" id="timerOpts"></div></div>
+        <div class="opt"><span class="lbl">Time to answer after a buzz</span><div class="optrow" id="answerOpts"></div></div>
+        <div class="opt"><span class="lbl">Sound</span><div class="optrow"><button class="small" id="soundBtn2">Turn sound off</button><button class="small" id="soundTest">Test sound</button></div></div>
       </section>
     </div>
-    <div class="actions" style="justify-content:center; margin-top:16px"><button class="small" id="closeTeams">Back to the board</button></div>
-    <p class="rc-note" style="text-align:center; margin:10px 0 0">Buzzers are protected by reCAPTCHA; the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+    <div class="foot"><button class="small" id="closeTeams">Done</button></div>
   </div>
 </div>
 
@@ -520,14 +577,17 @@ function pickDailyDoubles(n) {
 /* ---------- views ---------- */
 function showPicker() {
   boardId = null; save();
-  $('gameView').hidden = true; $('pickerView').hidden = false; $('scoreStrip').hidden = true; $('hdrActions').hidden = true;
-  $('subline').textContent = 'Pick a board. Each has four categories on its theme plus one wild card.';
+  $('gameView').hidden = true; $('pickerView').hidden = false; $('scoreStrip').hidden = true;
+  $('boardName').textContent = 'Pick a board'; $('roundBadge').hidden = true;
   const p = $('picker'); p.innerHTML = '';
+  // a grid that always fits: about 5 columns to 3 rows on a 16:9 screen, growing with the number of boards
+  const cols = Math.max(3, Math.ceil(Math.sqrt(BOARDS.length * 1.5))), rows = Math.ceil(BOARDS.length / cols);
+  p.style.setProperty('--cols', cols); p.style.setProperty('--rows', rows); p.style.setProperty('--pk', Math.min(1, 5 / cols, 3.2 / rows));
   setTimeout(hostPublish, 0);
   BOARDS.forEach((b, i) => {
     const used = (usedByBoard[b.id] || []).length;
     const btn = document.createElement('button'); btn.className = 'pick'; btn.style.setProperty('--theme', b.theme);
-    btn.style.animation = `dealin .5s ${i * 80}ms both`;
+    btn.style.animation = `dealin .5s ${i * 40}ms both`;
     btn.innerHTML = `<span class="glyph"></span><span class="t"></span><span class="d"></span>`;
     btn.querySelector('.glyph').textContent = b.glyph;
     btn.querySelector('.t').textContent = b.title;
@@ -545,13 +605,12 @@ function startBoard(id) {
   }
   if (!(id in ddByBoard)) ddByBoard[id] = pickDailyDoubles(round() - 1);
   save();
-  $('pickerView').hidden = true; $('gameView').hidden = false; $('scoreStrip').hidden = false; $('hdrActions').hidden = false;
+  $('pickerView').hidden = true; $('gameView').hidden = false; $('scoreStrip').hidden = false;
   $('boardName').textContent = board().title;
   const rb = $('roundBadge'), r = round();
   rb.hidden = r === 1;
   rb.textContent = 'Round ' + r + ' · points ×' + multiplier() + ' · ' + (r - 1) + (r === 2 ? ' Daily Double' : ' Daily Doubles');
   rb.classList.remove('x'); void rb.offsetWidth; rb.classList.add('x');
-  $('subline').textContent = 'Click a value to play. Answers are phrased in the question form.';
   renderBoard(); renderTeams();
   const first = nearestOpen(0, 0); if (first) first.focus();
   renderFix();
@@ -637,7 +696,9 @@ function editName(i, row, nameBtn) {
   row.replaceChild(inp, nameBtn); inp.focus(); inp.select();
 }
 
-function hostPublish() { if (window.__host) window.__host.publish(); }
+function hostPublish() {
+  if (current) requestAnimationFrame(() => { if (current) fit($('clueCard')); });   // every clue change passes through here
+  if (window.__host) window.__host.publish(); }
 
 /* ---------- sound effects (synthesised with Web Audio; no files) ---------- */
 const sfx = (() => {
@@ -686,7 +747,7 @@ const sfx = (() => {
   };
 })();
 function renderSound() {
-  $('soundBtn').textContent = sfx.on ? 'Sound on' : 'Sound off';
+  $('soundBtn').textContent = sfx.on ? 'Sound: on' : 'Sound: off';
   $('soundBtn').setAttribute('aria-pressed', String(sfx.on));
   $('soundBtn2').textContent = sfx.on ? 'Turn sound off' : 'Turn sound on';
 }
@@ -723,7 +784,7 @@ $('board').addEventListener('keydown', e => {
   e.preventDefault();
   const next = step(+t.dataset.r, +t.dataset.c, e.key);
   if (next) next.focus();
-  else if (e.key === 'ArrowUp') $('openTeams').focus();   // off the top of the board: up to the header buttons
+  else if (e.key === 'ArrowUp') $('menuBtn').focus();   // off the top of the board: up to the menu
 });
 // keep a visible cursor class too, for WebViews that don't paint :focus on D-pad moves
 document.addEventListener('focusin', e => {
@@ -887,13 +948,13 @@ function hostStatus(online) {
 let lostFocus = null;
 function openHostLost() {
   lostFocus = document.activeElement;
-  const r = buzz.room(); $('hostLostCode').textContent = r ? 'Room ' + r.code + ' · PIN in the Teams panel' : '';
-  ['overlay', 'teamsOverlay', 'buzzOverlay'].forEach(id => $(id).setAttribute('inert', ''));
+  const r = buzz.room(); $('hostLostCode').textContent = r ? 'Room ' + r.code + ' · the PIN is in Menu → Host remote' : '';
+  ['overlay', ...PANELS].forEach(id => $(id).setAttribute('inert', ''));
   $('hostLost').hidden = false; sfx.play('wrong'); $('hostLostOk').focus();
 }
 function closeHostLost(fallback) {
   $('hostLost').hidden = true;
-  ['overlay', 'teamsOverlay', 'buzzOverlay'].forEach(id => $(id).removeAttribute('inert'));
+  ['overlay', ...PANELS].forEach(id => $(id).removeAttribute('inert'));
   if (fallback) { tvFallback = true; showQuestionText(); hostPublish(); }
   if (lostFocus && document.contains(lostFocus)) lostFocus.focus(); else if (current) $('cReveal').focus();
 }
@@ -922,14 +983,97 @@ function finish() {
   const tile = key && document.querySelector('.tile[data-key="' + key + '"]');
   if (tile) { tile.classList.add('used'); tile.tabIndex = -1; }
   const next = tile ? nearestOpen(+tile.dataset.r, +tile.dataset.c) : null;
-  if (next) next.focus(); else if (tile) { sfx.play('round'); $('changeBoard').focus(); }
+  if (next) next.focus(); else if (tile) { sfx.play('round'); $('menuBtn').focus(); }
   hostPublish();
   save();
   renderFix();
 }
 $('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } showQuestionText(); if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); else if (!$('keyOverlay').hidden) closeKey(); } });
+
+/* ---------- menu and panels ---------- */
+const PANELS = ['menuOverlay', 'buzzOverlay', 'hostOverlay', 'teamsOverlay', 'keyOverlay', 'exportOverlay'];
+// shrink the text in a card or panel until everything fits without scrolling
+function fit(el, max = 1, min = .45) {
+  if (!el || !el.clientHeight) return;
+  let f = max; el.style.setProperty('--f', f);
+  while (f > min && el.scrollHeight > el.clientHeight + 1) { f = Math.round((f - .03) * 100) / 100; el.style.setProperty('--f', f); }
+}
+const openPanelId = () => PANELS.find(id => !$(id).hidden) || null;
+function openPanel(id, focusId) {
+  PANELS.forEach(x => { $(x).hidden = x !== id; });
+  document.querySelector('.wrap').setAttribute('inert', '');
+  fit($(id).firstElementChild, id === 'keyOverlay' ? 1.3 : 1);
+  const f = $(focusId); if (f) f.focus();
+}
+function closePanel(refocus = true) {
+  if (!openPanelId()) return;
+  PANELS.forEach(x => { $(x).hidden = true; });
+  $('exOut').value = '';
+  if (!current) document.querySelector('.wrap').removeAttribute('inert');
+  if (refocus) $('menuBtn').focus();
+}
+function openMenu() {
+  renderFix();
+  $('changeBoard').hidden = $('keyBtn').hidden = !boardId;
+  const first = $('menuOverlay').querySelector('button:not([hidden])');
+  openPanel('menuOverlay', first.id);
+}
+$('menuBtn').addEventListener('click', openMenu);
+$('closeMenu').addEventListener('click', () => closePanel());
+PANELS.forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closePanel(); }));   // click outside closes
+$('openBuzz').addEventListener('click', () => openPanel('buzzOverlay', 'closeBuzz'));
+$('openHost').addEventListener('click', () => openPanel('hostOverlay', 'closeHost'));
+$('openTeams').addEventListener('click', () => { $('resetBoard').hidden = !boardId; openPanel('teamsOverlay', 'closeTeams'); });
+$('openExport').addEventListener('click', () => openPanel('exportOverlay', 'exCsv'));
+['closeBuzz', 'closeHost', 'closeTeams', 'closeKey', 'closeExport'].forEach(id => $(id).addEventListener('click', () => closePanel()));
+addEventListener('resize', () => { const id = openPanelId(); if (id) fit($(id).firstElementChild, id === 'keyOverlay' ? 1.3 : 1); if (current) fit($('clueCard')); });
+
+// Back on the remote (and Escape): close whatever is on top. Returns false when there is nothing to close.
+function goBack() {
+  if (!$('hostLost').hidden) return true;            // needs a deliberate choice
+  if (openPanelId()) { closePanel(); return true; }
+  if (current) { finish(); return true; }
+  if (boardId) { openMenu(); return true; }
+  return false;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) goBack(); });
+// The TV app turns the remote's Back button into "history back", and quits when there is no history.
+// Keeping one spare history entry lets Back close panels instead of quitting the game.
+{
+  let armed = false, warned = 0;
+  const arm = () => { if (armed) return; try { history.pushState({ game: 1 }, ''); armed = true; } catch (e) {} };
+  ['keydown', 'pointerdown'].forEach(t => addEventListener(t, arm, true));
+  addEventListener('popstate', () => {
+    armed = false;
+    if (goBack()) { arm(); return; }
+    if (Date.now() - warned > 3000) { warned = Date.now(); showToast('Press Back again to exit'); }
+  });
+}
+
+/* ---------- arrow keys everywhere except the board, which has its own rules ---------- */
+document.addEventListener('keydown', e => {
+  const dir = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key];
+  if (!dir || e.defaultPrevented) return;
+  const from = document.activeElement, typing = from && /^(INPUT|TEXTAREA)$/.test(from.tagName);
+  if (typing && (dir === 'l' || dir === 'r' || from.tagName === 'TEXTAREA')) return;
+  const pid = openPanelId();
+  const scope = !$('hostLost').hidden ? $('hostLost') : pid ? $(pid) : current ? $('overlay') : document.querySelector('.wrap');
+  const list = [...scope.querySelectorAll('button, input, textarea')].filter(x => x !== from && !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+  if (!list.length) return;
+  e.preventDefault();
+  if (!from || !scope.contains(from)) { list[0].focus(); return; }
+  const a = from.getBoundingClientRect(); let best = null, bd = 1e9;
+  for (const x of list) {
+    const b = x.getBoundingClientRect(), vert = dir === 'u' || dir === 'd';
+    const along = dir === 'd' ? b.top - a.bottom : dir === 'u' ? a.top - b.bottom : dir === 'r' ? b.left - a.right : a.left - b.right;
+    if (along < -Math.min(vert ? a.height : a.width, vert ? b.height : b.width) / 2) continue;
+    const across = vert ? Math.max(0, b.left - a.right, a.left - b.right) : Math.max(0, b.top - a.bottom, a.top - b.bottom);
+    const centre = vert ? Math.abs((a.left + a.right) - (b.left + b.right)) / 2 : Math.abs((a.top + a.bottom) - (b.top + b.bottom)) / 2;
+    const d = Math.max(0, along) + across * 3 + centre * .15; if (d < bd) { bd = d; best = x; }
+  }
+  if (best) best.focus();
+});
 
 /* ---------- fix a clue after it closed ---------- */
 function reopenClue(key) {
@@ -938,28 +1082,27 @@ function reopenClue(key) {
   openClue(ci, r, true);
 }
 function renderFix() { $('fixBtn').hidden = !(lastClosed && lastClosed.board === boardId && !current); }
-$('fixBtn').addEventListener('click', () => { if (lastClosed) reopenClue(lastClosed.key); });
+$('fixBtn').addEventListener('click', () => { closePanel(false); if (lastClosed) reopenClue(lastClosed.key); });
 
 /* ---------- answer key ---------- */
 function openKey() {
   if (!boardId) return;
   const b = board(), el = $('keyList'); el.innerHTML = '';
   b.categories.forEach(c => {
-    const h = document.createElement('h3'); h.textContent = c.name + (c.wild ? ' (wild card)' : ''); el.appendChild(h);
-    c.clues.forEach((k, r) => { const p = document.createElement('p'); const v = document.createElement('b'); v.textContent = fmtMoney(VALUES[r] * multiplier()) + ': '; p.append(v, k.q + ' → ' + k.a); el.appendChild(p); });
+    const col = document.createElement('div'); el.appendChild(col);
+    const h = document.createElement('h3'); h.textContent = c.name; col.appendChild(h);
+    c.clues.forEach((k, r) => { const p = document.createElement('p'); const v = document.createElement('b'); v.textContent = fmtMoney(VALUES[r] * multiplier()) + ': '; const ans = document.createElement('strong'); ans.textContent = k.a; p.append(v, k.q + ' ', ans); col.appendChild(p); });
   });
-  $('keyOverlay').hidden = false; document.querySelector('.wrap').setAttribute('inert', ''); $('closeKey').focus();
+  openPanel('keyOverlay', 'closeKey');
 }
-function closeKey() { $('keyOverlay').hidden = true; document.querySelector('.wrap').removeAttribute('inert'); $('keyBtn').focus(); }
 $('keyBtn').addEventListener('click', openKey);
-$('closeKey').addEventListener('click', closeKey);
 // New game: press twice within 3 seconds (the viewer can't show confirm dialogs)
 {
   let armedAt = 0;
   $('newGame').addEventListener('click', () => {
     const btn = $('newGame');
     if (Date.now() - armedAt > 3000) { armedAt = Date.now(); btn.textContent = 'Press again to start over'; setTimeout(() => { if (Date.now() - armedAt >= 3000) btn.textContent = 'New game'; }, 3100); return; }
-    armedAt = 0; btn.textContent = 'New game';
+    armedAt = 0; btn.textContent = 'New game'; closePanel(false);
     if (current) { $('overlay').hidden = true; current = null; countdown.stop(); buzz.idle(); document.querySelector('.wrap').removeAttribute('inert'); }
     teams.forEach(t => t.score = 0); usedByBoard = {}; played = []; ddByBoard = {}; awardsByBoard = {}; lastClosed = null;
     save(); renderTeams();
@@ -967,17 +1110,13 @@ $('closeKey').addEventListener('click', closeKey);
   });
 }
 
-/* ---------- teams panel ---------- */
-function openTeams() { $('teamsOverlay').hidden = false; document.querySelector('.wrap').setAttribute('inert', ''); $('closeTeams').focus(); }
-function closeTeams() { $('teamsOverlay').hidden = true; document.querySelector('.wrap').removeAttribute('inert'); if ($('exTools')) { $('exTools').hidden = true; $('exToggle').textContent = 'Show export tools'; $('exOut').value = ''; } $('openTeams').focus(); }
-$('openTeams').addEventListener('click', openTeams);
-$('closeTeams').addEventListener('click', closeTeams);
-
 /* ---------- controls ---------- */
-$('changeBoard').addEventListener('click', showPicker);
+$('changeBoard').addEventListener('click', () => { closePanel(false); showPicker(); });
 $('addTeam').addEventListener('click', () => { if (teams.length < 4) { teams.push({ name: 'Team ' + (teams.length + 1), score: 0 }); renderTeams(); save(); } });
 $('removeTeam').addEventListener('click', () => { if (teams.length > 1) { teams.pop(); renderTeams(); save(); } });
-$('resetScores').addEventListener('click', () => { teams.forEach(t => t.score = 0); played = [boardId]; ddByBoard = {}; ddByBoard[boardId] = []; renderTeams(); startBoard(boardId); });
+$('resetScores').addEventListener('click', () => {
+  if (!boardId) { teams.forEach(t => t.score = 0); played = []; ddByBoard = {}; renderTeams(); save(); return; }
+  closePanel(false); teams.forEach(t => t.score = 0); played = [boardId]; ddByBoard = {}; ddByBoard[boardId] = []; renderTeams(); startBoard(boardId); });
 $('resetBoard').addEventListener('click', () => { delete usedByBoard[boardId]; ddByBoard[boardId] = pickDailyDoubles(round() - 1); renderBoard(); save(); });
 
 /* ---------- confetti ---------- */
@@ -1016,12 +1155,6 @@ function exportAs(fn, label) {
 $('exCsv').addEventListener('click', () => exportAs(toCsv, 'CSV'));
 $('exJson').addEventListener('click', () => exportAs(toJson, 'JSON'));
 $('exText').addEventListener('click', () => exportAs(toText, 'Plain text'));
-$('exToggle').addEventListener('click', () => {
-  const t = $('exTools'); t.hidden = !t.hidden;
-  $('exToggle').textContent = t.hidden ? 'Show export tools' : 'Hide export tools';
-  if (t.hidden) $('exOut').value = '';
-});
-
 /* ---------- phone buzzers (Firebase Realtime Database; optional, page works without it) ---------- */
 const buzz = (() => {
   const FIREBASE_CONFIG = {
@@ -1054,7 +1187,7 @@ const buzz = (() => {
     let opened = false;
     db.ref('.info/connected').on('value', s => { if (s.val() && !opened) { opened = true; openRoom(); } });
   }
-  function disable() { enabled = false; $('roomChip').hidden = true; $('openBuzz').hidden = true; }
+  function disable() { enabled = false; $('roomChip').hidden = true; $('openBuzz').hidden = true; $('openHost').hidden = true; }
   function openRoom() {
     if (ref) { ref.child('players').off(); ref.child('buzzes').off(); }
     ref = db.ref('rooms/' + code);
@@ -1133,14 +1266,11 @@ const buzz = (() => {
   };
 })();
 $('cRearm').addEventListener('click', () => buzz.rearm());
-$('openBuzz').addEventListener('click', () => { $('buzzOverlay').hidden = false; document.querySelector('.wrap').setAttribute('inert', ''); $('closeBuzz').focus(); });
-function closeBuzz() { $('buzzOverlay').hidden = true; document.querySelector('.wrap').removeAttribute('inert'); $('openBuzz').focus(); }
-$('closeBuzz').addEventListener('click', closeBuzz);
 $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.6";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.7";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -1150,10 +1280,10 @@ window.__host = (() => {
   function show() {
     if (!code) return;
     $('hostPin').textContent = pin; $('hostCode').textContent = code; $('hostUrl').textContent = HOST_URL.replace(/^https?:\/\//, '');
-    $('hostBox').hidden = false;
+    $('hostBox').hidden = false; $('openHost').hidden = false;
     try { const q = qrcode(0, 'M'); q.addData(HOST_URL + '?room=' + code); q.make(); $('hostQr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) {}
   }
-  function closePanels() { if (!$('teamsOverlay').hidden) closeTeams(); if (!$('buzzOverlay').hidden) closeBuzz(); }
+  function closePanels() { closePanel(false); }
   function exec(c) {
     const i = Number(c.team);
     switch (c.type) {
