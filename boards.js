@@ -383,6 +383,38 @@ window.TRIVIA_BOARDS = [
     { q: "This is Canada's largest province by area.", a: "What is Quebec?" },
     { q: "\"O Canada\" was first written in 1880 in this language.", a: "What is French?" },
     { q: "This is Canada's only officially bilingual province.", a: "What is New Brunswick?" } ]}
+]},
+{ id: "wizards", title: "Wizards & Cosmopolitans", glyph: "WIZ", desc: "Harry Potter, Beverly Hills 90210, Game of Thrones, Sex and the City and Batman.", theme: "linear-gradient(135deg,#7c2d12,#1e3a8a)", categories: [
+  { name: "Harry Potter", clues: [
+    { q: "Harry learns magic at this school.", a: "What is Hogwarts?" },
+    { q: "The Sorting Hat places Harry in this house.", a: "What is Gryffindor?" },
+    { q: "Harry's snowy owl has this name.", a: "What is Hedwig?" },
+    { q: "The Hogwarts Express leaves King's Cross from this platform.", a: "What is Platform 9¾?" },
+    { q: "This disarming spell became Harry's signature move.", a: "What is Expelliarmus?" } ]},
+  { name: "Beverly Hills, 90210", clues: [
+    { q: "The 90210 in the title is this kind of code.", a: "What is a ZIP code?" },
+    { q: "These twins from Minnesota were at the centre of the early seasons.", a: "Who are Brandon and Brenda Walsh?" },
+    { q: "The gang hangs out at this diner.", a: "What is the Peach Pit?" },
+    { q: "Luke Perry played this brooding rebel.", a: "Who is Dylan McKay?" },
+    { q: "Tori Spelling, whose father produced the show, played this character.", a: "Who is Donna Martin?" } ]},
+  { name: "Game of Thrones", clues: [
+    { q: "The great houses of Westeros battle to sit on this.", a: "What is the Iron Throne?" },
+    { q: "Daenerys Targaryen is called the Mother of these.", a: "What are dragons?" },
+    { q: "These are the Stark family words.", a: "What is \"Winter is coming\"?" },
+    { q: "Hodor's name turns out to come from this phrase.", a: "What is \"Hold the door\"?" },
+    { q: "Jon Snow's real name, revealed in season 7.", a: "What is Aegon Targaryen?" } ]},
+  { name: "Sex and the City", clues: [
+    { q: "Sarah Jessica Parker plays this columnist.", a: "Who is Carrie Bradshaw?" },
+    { q: "Carrie's on-again, off-again love goes by this nickname.", a: "Who is Mr. Big?" },
+    { q: "Carrie's favourite shoes come from this designer, Manolo ___.", a: "What is Blahnik?" },
+    { q: "Carrie, Charlotte, Miranda and this publicist make up the foursome.", a: "Who is Samantha Jones?" },
+    { q: "Carrie writes her column for this fictional newspaper.", a: "What is the New York Star?" } ]},
+  { name: "Batman", wild: true, clues: [
+    { q: "Batman's secret identity.", a: "Who is Bruce Wayne?" },
+    { q: "Batman protects this city.", a: "What is Gotham City?" },
+    { q: "This loyal butler looks after Bruce Wayne.", a: "Who is Alfred Pennyworth?" },
+    { q: "Heath Ledger won an Oscar for playing the Joker in this 2008 film.", a: "What is The Dark Knight?" },
+    { q: "Batman first appeared in Detective Comics #27 in this year.", a: "What is 1939?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];
