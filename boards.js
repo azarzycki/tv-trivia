@@ -320,7 +320,7 @@ window.TRIVIA_BOARDS = [
     { q: "This park near Jarvis and Carlton has a glass Palm House built in 1910.", a: "What is Allan Gardens?" },
     { q: "The Leslie Street Spit, a man-made peninsula, is officially this park.", a: "What is Tommy Thompson Park?" } ]}
 ]},
-{ id: "soapspop", title: "Soaps & Synth-Pop", glyph: "POP", desc: "Gilmore Girls, General Hospital, stars before they were famous, pop culture and '80s hits.", theme: "linear-gradient(135deg,#be185d,#0e7490)", categories: [
+{ id: "soapspop", title: "Soaps & Synth-Pop", glyph: "POP", desc: "Gilmore Girls, General Hospital, Who Am I?, pop culture and '80s hits.", theme: "linear-gradient(135deg,#be185d,#0e7490)", categories: [
   { name: "Gilmore Girls", clues: [
     { q: "Lorelai and Rory Gilmore live in this fictional Connecticut town.", a: "What is Stars Hollow?" },
     { q: "This diner owner, played by Scott Patterson, keeps Lorelai supplied with coffee.", a: "Who is Luke Danes?" },
@@ -333,12 +333,12 @@ window.TRIVIA_BOARDS = [
     { q: "General Hospital is set in this fictional New York city.", a: "What is Port Charles?" },
     { q: "While playing Dr. Noah Drake in the early '80s, this actor had a hit with \"Jessie's Girl\".", a: "Who is Rick Springfield?" },
     { q: "This Hollywood legend guest-starred as Helena Cassadine around Luke and Laura's wedding.", a: "Who is Elizabeth Taylor?" } ]},
-  { name: "Before They Were Famous", clues: [
-    { q: "Before his acting career took off, Harrison Ford supported his family with this trade.", a: "What is carpentry?" },
-    { q: "Brad Pitt once dressed as a chicken to promote this fast-food chain.", a: "What is El Pollo Loco?" },
-    { q: "Madonna worked at this doughnut chain's Times Square shop after moving to New York.", a: "What is Dunkin' Donuts?" },
-    { q: "Chris Pratt was discovered while waiting tables at this movie-themed restaurant in Maui.", a: "What is Bubba Gump Shrimp Company?" },
-    { q: "Whoopi Goldberg once worked as a makeup artist at this kind of business.", a: "What is a funeral home?" } ]},
+  { name: "Who Am I?", clues: [
+    { q: "I played space smuggler Han Solo and whip-cracking archaeologist Indiana Jones.", a: "Who is Harrison Ford?" },
+    { q: "I sang \"Like a Virgin\" and \"Material Girl\" and got crowned the Queen of Pop.", a: "Who is Madonna?" },
+    { q: "I won an Oscar for Ghost, played a lounge singer hiding in a convent in Sister Act, and co-host The View.", a: "Who is Whoopi Goldberg?" },
+    { q: "I played lovable Andy Dwyer on Parks and Recreation, then became Star-Lord in Guardians of the Galaxy.", a: "Who is Chris Pratt?" },
+    { q: "I broke out as a charming hitchhiker in Thelma & Louise and won my first acting Oscar for Once Upon a Time in Hollywood.", a: "Who is Brad Pitt?" } ]},
   { name: "'80s Music Hits", clues: [
     { q: "Cyndi Lauper's 1983 hit says girls just want to have this.", a: "What is fun?" },
     { q: "This Rick Astley hit from 1987 became the internet prank known as rickrolling.", a: "What is \"Never Gonna Give You Up\"?" },
