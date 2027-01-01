@@ -240,7 +240,7 @@
   .tile:hover { background: var(--tile-hi); }
   .tile.used { color: #46519a; }
   .tile:focus, .tile.cursor { color: var(--board); }
-  .hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  #gameView > .hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
   /* picker */
   .pick { border-radius: 12px; }
   /* clue card and panels */
@@ -269,7 +269,7 @@
   @media (min-width: 960px) and (min-aspect-ratio: 4/3) {
     .tcard { padding: 4px 10px; }
     .tcard .sc { font-size: clamp(22px, 3.6vh, 34px); }
-    .hint { display: none; }
+    #gameView > .hint { display: none; }
   }
 </style>
 </head>
