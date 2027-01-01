@@ -262,6 +262,8 @@
   .award button.no:hover, .award button.no:focus { border-color: #d64545; }
   .award button.hot { border-color: #fff; box-shadow: 0 0 16px rgba(255,204,0,.7); }
   .award button.ok.hot { background: #1f9d55; }
+  .award button.ok.sel { background: #1f9d55; border-color: #fff; }
+  .award button.no.sel { background: #d64545; border-color: #fff; }
   .keylist h3 { margin: 14px 0 4px; color: var(--gold); font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
   .keylist p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
   .keylist b { color: var(--gold); }
@@ -287,6 +289,7 @@
       <span class="roomchip" id="roomChip" hidden><small>ROOM</small><span id="roomCodeTxt"></span></span>
       <button class="small" id="openBuzz" hidden>Buzzers</button>
       <button class="small" id="soundBtn" aria-pressed="true">Sound on</button>
+      <button class="small" id="fixBtn" hidden>Fix last clue</button>
       <button class="small" id="keyBtn">Answer key</button>
       <button class="small" id="newGame">New game</button>
       <button class="small" id="openTeams">Settings</button>
@@ -430,6 +433,8 @@ let usedByBoard = {};
 let boardId = null;
 let played = [];          // boards started on the current running scores, in order
 let ddByBoard = {};       // boardId -> array of 'ci-r' keys holding a Daily Double
+let awardsByBoard = {};   // boardId -> { 'ci-r': { team: net points given on that clue } }
+let lastClosed = null;    // { board, key } of the most recently closed clue
 try {
   const names = JSON.parse(localStorage.getItem(LS.names) || 'null');
   const game = JSON.parse(localStorage.getItem(LS.game) || 'null');
@@ -439,11 +444,13 @@ try {
   if (game && game.boardId && BOARDS.some(b => b.id === game.boardId)) boardId = game.boardId;
   if (game && Array.isArray(game.played)) played = game.played;
   if (game && game.ddByBoard) ddByBoard = game.ddByBoard;
+  if (game && game.awards) awardsByBoard = game.awards;
+  if (game && game.last) lastClosed = game.last;
 } catch (e) {}
 function save() {
   try {
     localStorage.setItem(LS.names, JSON.stringify(teams.map(t => t.name)));
-    localStorage.setItem(LS.game, JSON.stringify({ scores: teams.map(t => t.score), usedByBoard, boardId, played, ddByBoard }));
+    localStorage.setItem(LS.game, JSON.stringify({ scores: teams.map(t => t.score), usedByBoard, boardId, played, ddByBoard, awards: awardsByBoard, last: lastClosed }));
   } catch (e) {}
 }
 const board = () => BOARDS.find(b => b.id === boardId);
@@ -500,6 +507,7 @@ function startBoard(id) {
   $('subline').textContent = 'Click a value to play. Answers are phrased in the question form.';
   renderBoard(); renderTeams();
   const first = nearestOpen(0, 0); if (first) first.focus();
+  renderFix();
   hostPublish();
 }
 
@@ -728,16 +736,19 @@ $('cPause').addEventListener('click', () => countdown.toggle());
 
 /* ---------- clue ---------- */
 let current = null;
-function openClue(ci, r) {
+function clueAwards(key) { const a = (awardsByBoard[boardId] = awardsByBoard[boardId] || {}); return (a[key] = a[key] || {}); }
+function openClue(ci, r, review) {
   const c = board().categories[ci], clue = c.clues[r], key = ci + '-' + r;
   const dd = ddKeys().has(key), value = VALUES[r] * multiplier() * (dd ? 2 : 1);
-  const label = c.name + ' $' + value, hideQ = qMode === 'auto' && hosted();
+  const label = c.name + ' $' + value, hideQ = !review && qMode === 'auto' && hosted();
   // qShown = buzzers opened (lock option); qOnTv = question text visible on the TV; out = teams that already answered wrong
-  current = { ci, r, qShown: !holdQ, qOnTv: !hideQ, out: [], label };
-  if (!holdQ) buzz.arm(label);
+  // review = reopened to fix a missed reveal or points: no buzzers, no clock, nothing closes on its own
+  $('fixBtn').hidden = true;
+  current = { ci, r, qShown: review || !holdQ, qOnTv: !hideQ, out: [], label, value, review: !!review };
+  if (!review && !holdQ) buzz.arm(label);
   $('cDD').hidden = !dd;
   $('clueCard').classList.toggle('dd', dd);
-  $('cMeta').textContent = c.name + ' · $' + value + (dd ? ' (doubled)' : '');
+  $('cMeta').textContent = c.name + ' · $' + value + (dd ? ' (doubled)' : '') + (review ? ' · reopened' : '');
   $('cQ').textContent = hideQ ? 'Listen to the host…' : clue.q;
   $('cQ').classList.toggle('held', hideQ);
   $('cShowText').hidden = !hideQ;
@@ -749,10 +760,21 @@ function openClue(ci, r) {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = t.name;
     const sp = document.createElement('span'); sp.textContent = fmtMoney(t.score); nm.appendChild(sp);
     const win = document.createElement('button'); win.className = 'small ok'; win.textContent = '✓ Correct +' + fmtMoney(value); win.dataset.team = i;
-    win.addEventListener('click', () => { t.score += value; sfx.play('right'); confetti(); renderTeams(i); save(); finish(); });
     const lose = document.createElement('button'); lose.className = 'small neg no'; lose.textContent = '✗ Wrong −' + fmtMoney(value); lose.dataset.team = i;
-    lose.addEventListener('click', () => {
-      t.score -= value; sfx.play('wrong'); renderTeams(i); save(); sp.textContent = fmtMoney(t.score);
+    row.append(nm, win, lose);
+    const aw = clueAwards(key);
+    if (review) {
+      // toggles: each team is credited, docked or neither for this clue; a change moves the score by the difference
+      const state = () => Math.sign(aw[i] || 0);
+      const paint = () => { win.classList.toggle('sel', state() > 0); lose.classList.toggle('sel', state() < 0); sp.textContent = fmtMoney(t.score); };
+      const setState = want => { const now = aw[i] || 0, target = want * value; if (target === now) return; t.score += target - now; aw[i] = target; sfx.play(target > now ? 'right' : 'wrong'); renderTeams(i); save(); paint(); hostPublish(); };
+      win.addEventListener('click', () => setState(state() > 0 ? 0 : 1));
+      lose.addEventListener('click', () => setState(state() < 0 ? 0 : -1));
+      paint();
+    } else
+    win.addEventListener('click', () => { t.score += value; aw[i] = (aw[i] || 0) + value; sfx.play('right'); confetti(); renderTeams(i); save(); finish(); });
+    if (!review) lose.addEventListener('click', () => {
+      t.score -= value; aw[i] = (aw[i] || 0) - value; sfx.play('wrong'); renderTeams(i); save(); sp.textContent = fmtMoney(t.score);
       const card = $('clueCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       // wrong answer: reopen the buzzers for the teams that haven't answered yet
       if (current && current.qShown && buzz.room()) {
@@ -762,12 +784,17 @@ function openClue(ci, r) {
       }
       hostPublish();
     });
-    row.append(nm, win, lose); award.appendChild(row);
+    award.appendChild(row);
   });
   const card = $('clueCard'); card.classList.remove('shake');
   $('overlay').hidden = false;
   document.querySelector('.wrap').setAttribute('inert', '');   // D-pad stays inside the card
   $('cReveal').focus();
+  if (review) {
+    countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cRearm').hidden = true; $('cShowQ').hidden = true; $('cShowText').hidden = true;
+    const l = $('cBuzz'); l.hidden = false; l.textContent = 'Reopened: reveal the answer or fix the points, then close';
+    sfx.play('reveal'); hostPublish(); return;
+  }
   sfx.play(dd ? 'daily' : 'open');
   // Lock mode: buzzers and clock wait until the host has finished reading
   if (holdQ) { buzz.reading(label); countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cShowQ').focus(); hostPublish(); return; }
@@ -839,7 +866,7 @@ $('holdOff').addEventListener('click', () => setHold(false));
 renderHold();
 function finish() {
   let key = null;
-  if (current) { key = current.ci + '-' + current.r; const s = usedSet(); s.add(key); usedByBoard[boardId] = [...s]; }
+  if (current) { key = current.ci + '-' + current.r; const s = usedSet(); s.add(key); usedByBoard[boardId] = [...s]; lastClosed = { board: boardId, key }; }
   $('overlay').hidden = true; current = null;
   countdown.stop();
   buzz.idle();
@@ -851,10 +878,20 @@ function finish() {
   if (next) next.focus(); else if (tile) { sfx.play('round'); $('changeBoard').focus(); }
   hostPublish();
   save();
+  renderFix();
 }
 $('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } showQuestionText(); if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); else if (!$('keyOverlay').hidden) closeKey(); } });
+
+/* ---------- fix a clue after it closed ---------- */
+function reopenClue(key) {
+  if (!boardId || current || !usedSet().has(key)) return;
+  const [ci, r] = key.split('-').map(Number);
+  openClue(ci, r, true);
+}
+function renderFix() { $('fixBtn').hidden = !(lastClosed && lastClosed.board === boardId && !current); }
+$('fixBtn').addEventListener('click', () => { if (lastClosed) reopenClue(lastClosed.key); });
 
 /* ---------- answer key ---------- */
 function openKey() {
@@ -877,7 +914,7 @@ $('closeKey').addEventListener('click', closeKey);
     if (Date.now() - armedAt > 3000) { armedAt = Date.now(); btn.textContent = 'Press again to start over'; setTimeout(() => { if (Date.now() - armedAt >= 3000) btn.textContent = 'New game'; }, 3100); return; }
     armedAt = 0; btn.textContent = 'New game';
     if (current) { $('overlay').hidden = true; current = null; countdown.stop(); buzz.idle(); document.querySelector('.wrap').removeAttribute('inert'); }
-    teams.forEach(t => t.score = 0); usedByBoard = {}; played = []; ddByBoard = {};
+    teams.forEach(t => t.score = 0); usedByBoard = {}; played = []; ddByBoard = {}; awardsByBoard = {}; lastClosed = null;
     save(); renderTeams();
     if (boardId) startBoard(boardId); else showPicker();
   });
@@ -1056,7 +1093,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.4";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.5";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -1078,6 +1115,7 @@ window.__host = (() => {
       case 'picker': if (current) finish(); closePanels(); showPicker(); break;
       case 'open': { const r = Number(c.r), ci = Number(c.c); if (boardId && !current && r >= 0 && r < 5 && ci >= 0 && ci < 5 && !usedSet().has(ci + '-' + r)) { closePanels(); openClue(ci, r); } break; }
       case 'reveal': if (current) $('cReveal').click(); break;
+      case 'reopen': closePanels(); reopenClue(String(c.key || (lastClosed && lastClosed.board === boardId ? lastClosed.key : ''))); break;
       case 'openbuzz': showQuestion(); break;
       case 'showq': showQuestionText(); break;
       case 'qmode': setQMode(c.mode); break;
@@ -1105,11 +1143,13 @@ window.__host = (() => {
       boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
       board: b ? b.id : null, boardTitle: b ? b.title : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
       teams: teams.map(t => ({ name: t.name, score: t.score })),
-      used: b ? [...used] : [], sound: sfx.on, lockBuzz: holdQ, qMode, clue: null
+      used: b ? [...used] : [], sound: sfx.on, lockBuzz: holdQ, qMode, clue: null,
+      last: b && lastClosed && lastClosed.board === boardId ? lastClosed.key : null
     };
     if (b && current) {
       const st = countdown.state();
-      out.clue = { c: current.ci, r: current.r, dd: !$('cDD').hidden, value: Number(($('cMeta').textContent.match(/\$(\d+)/) || [0, 0])[1]),
+      const aw = (awardsByBoard[boardId] || {})[current.ci + '-' + current.r] || {};
+      out.clue = { c: current.ci, r: current.r, dd: !$('cDD').hidden, value: current.value, review: !!current.review, awards: teams.map((t, i) => Math.sign(aw[i] || 0)),
         revealed: !$('cA').hidden, buzzOpen: !!current.qShown, qOnTv: !!current.qOnTv, out: current.out.slice(), winner: buzz.winner(),
         timer: st.on ? { paused: st.paused, left: Math.round(st.left * 10) / 10, total: st.total, label: st.label, endsAt: st.paused ? null : Date.now() + offset + st.left * 1000 } : null };
     }

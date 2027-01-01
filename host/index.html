@@ -49,7 +49,8 @@
   .cat.wild { background: linear-gradient(135deg, #5a2a8a, #e0442f); }
   .tile { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--gold); background: var(--tile); border: 0; min-height: 50px; font-variant-numeric: tabular-nums; }
   .tile:active { background: var(--gold); color: #10204a; }
-  .tile.used { background: var(--tile-used); color: transparent; }
+  .tile.used { background: var(--tile-used); color: #46519a; }
+  .judge .btn.sel { outline: 3px solid #fff; outline-offset: -3px; }
   .tile.dd { position: relative; }
   .tile.dd::after { content: "DD"; position: absolute; top: 2px; right: 3px; font-size: .55rem; color: var(--gold-2); letter-spacing: .05em; }
   .boards { display: grid; gap: 8px; }
@@ -115,7 +116,7 @@
       <div class="top" style="margin:0"><h2 id="boardTitle">Board</h2><span class="muted" id="roundTxt"></span></div>
       <div class="board" id="board"></div>
       <div class="boards" id="boards" hidden></div>
-      <div class="row" id="boardActions"><button class="btn sm" id="bPicker">Change board</button><button class="btn sm" id="bResetBoard">Reset this board</button></div>
+      <div class="row" id="boardActions"><button class="btn sm gold" id="bFix" hidden>Fix last clue</button><button class="btn sm" id="bPicker">Change board</button><button class="btn sm" id="bResetBoard">Reset this board</button></div>
     </section>
 
     <!-- scores -->
@@ -138,7 +139,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>document.write('<script src="../boards.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
-const REMOTE_VERSION = "2027-01-01.4";   // keep in step with APP_VERSION in index.html
+const REMOTE_VERSION = "2027-01-01.5";   // keep in step with APP_VERSION in index.html
 function matchTvVersion(v) {
   if (!v || v === REMOTE_VERSION) return false;
   let last = ''; try { last = sessionStorage.getItem('host-reloaded-for') || ''; } catch (e) {}
@@ -252,14 +253,16 @@ function renderBoard() {
   }
   $('boardTitle').textContent = b.title;
   $('roundTxt').textContent = S.round > 1 ? 'Round ' + S.round + ' · ×' + S.mult : '';
+  $('bFix').hidden = !S.last || !!S.clue;
   const used = new Set(S.used || []), el = $('board'); el.innerHTML = '';
   b.categories.forEach(c => { const d = document.createElement('div'); d.className = 'cat' + (c.wild ? ' wild' : ''); d.textContent = c.name; el.appendChild(d); });
   for (let r = 0; r < 5; r++) b.categories.forEach((c, ci) => {
     const key = ci + '-' + r, t = document.createElement('button');
     t.className = 'tile' + (used.has(key) ? ' used' : '');
     t.textContent = '$' + VALUES[r] * (S.mult || 1);
-    t.disabled = used.has(key) || !!S.clue;
-    t.addEventListener('click', () => send('open', { c: ci, r }));
+    t.disabled = !!S.clue;
+    if (used.has(key)) t.title = 'Played: tap to reopen and fix it';
+    t.addEventListener('click', () => used.has(key) ? send('reopen', { key }) : send('open', { c: ci, r }));
     el.appendChild(t);
   });
 }
@@ -272,7 +275,7 @@ function renderClue() {
   const wasHidden = card.hidden;
   card.hidden = false; card.classList.toggle('dd', !!c.dd);
   if (wasHidden) { vibrate(c.dd ? [60, 40, 60, 40, 120] : 40); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-  $('cMeta').textContent = cat.name + ' · $' + c.value + (c.dd ? ' · DAILY DOUBLE' : '');
+  $('cMeta').textContent = cat.name + ' · $' + c.value + (c.dd ? ' · DAILY DOUBLE' : '') + (c.review ? ' · REOPENED' : '');
   $('cQ').textContent = clue.q;
   $('cA').textContent = clue.a;
   $('cOnTv').textContent = c.revealed ? '; also showing on the TV' : '';
@@ -288,9 +291,10 @@ function renderClue() {
     const row = document.createElement('div'); row.className = 't';
     const n = document.createElement('span'); n.textContent = t.name;
     if (out.includes(i)) n.textContent = t.name + ' (answered)';
-    const ok = document.createElement('button'); ok.className = 'btn sm good' + (w && w.team === i ? ' hot' : ''); ok.textContent = '✓ +' + c.value;
+    const st = (c.awards || [])[i] || 0;
+    const ok = document.createElement('button'); ok.className = 'btn sm good' + (w && w.team === i ? ' hot' : '') + (c.review && st > 0 ? ' sel' : ''); ok.textContent = '✓ +' + c.value;
     ok.addEventListener('click', () => send('right', { team: i }));
-    const no = document.createElement('button'); no.className = 'btn sm bad' + (w && w.team === i ? ' hot' : ''); no.textContent = '✗ −' + c.value;
+    const no = document.createElement('button'); no.className = 'btn sm bad' + (w && w.team === i ? ' hot' : '') + (c.review && st < 0 ? ' sel' : ''); no.textContent = '✗ −' + c.value;
     no.addEventListener('click', () => send('wrong', { team: i }));
     row.append(n, ok, no); j.appendChild(row);
   });
@@ -345,6 +349,7 @@ $('bPause').addEventListener('click', () => send('pause'));
 $('bRearm').addEventListener('click', () => send('rearm'));
 $('bClose').addEventListener('click', () => send('close'));
 $('bPicker').addEventListener('click', () => send('picker'));
+$('bFix').addEventListener('click', () => send('reopen'));
 // two-tap confirms for the destructive buttons (no browser dialogs)
 function confirmTap(btn, label, fn) { let armed = false, t; btn.addEventListener('click', () => { if (armed) { clearTimeout(t); armed = false; btn.textContent = label; fn(); } else { armed = true; btn.textContent = 'Tap again to confirm'; t = setTimeout(() => { armed = false; btn.textContent = label; }, 3000); } }); }
 confirmTap($('bResetBoard'), 'Reset this board', () => send('resetboard'));
