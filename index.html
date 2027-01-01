@@ -244,6 +244,15 @@
   </div>
 </div>
 
+<div class="overlay" id="hostLost" hidden style="z-index:40">
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="hostLostTitle" style="max-width:720px; text-align:center">
+    <div class="bigcode" id="hostLostTitle" style="font-size:2rem; letter-spacing:.06em">Host remote disconnected</div>
+    <p class="hint" style="font-size:1.15rem">Reconnect the host remote to keep questions off the TV, or continue with questions shown on the TV.</p>
+    <p class="hint" id="hostLostCode"></p>
+    <div class="actions" style="justify-content:center"><button class="small" id="hostLostOk">Continue on the TV</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="teamsOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Teams and settings">
     <div class="row">
@@ -618,7 +627,7 @@ let current = null;
 function openClue(ci, r) {
   const c = board().categories[ci], clue = c.clues[r], key = ci + '-' + r;
   const dd = ddKeys().has(key), value = VALUES[r] * multiplier() * (dd ? 2 : 1);
-  const label = c.name + ' $' + value, hideQ = qMode === 'auto' && hostOnline;
+  const label = c.name + ' $' + value, hideQ = qMode === 'auto' && hosted();
   // qShown = buzzers opened (lock option); qOnTv = question text visible on the TV; out = teams that already answered wrong
   current = { ci, r, qShown: !holdQ, qOnTv: !hideQ, out: [], label };
   if (!holdQ) buzz.arm(label);
@@ -680,7 +689,34 @@ function showQuestionText() {
   hostPublish();
 }
 $('cShowText').addEventListener('click', showQuestionText);
-let qMode = 'auto', hostOnline = false;
+let qMode = 'auto', hostOnline = false, hostEver = false, tvFallback = false, lostTimer = null;
+// Once a host remote has been connected, the TV keeps questions hidden until the host is back
+// or someone presses "Continue on the TV" on the disconnect message.
+function hosted() { return hostOnline || (hostEver && !tvFallback); }
+function hostStatus(online) {
+  hostOnline = online;
+  if (online) {
+    hostEver = true; tvFallback = false; clearTimeout(lostTimer); lostTimer = null;
+    if (!$('hostLost').hidden) closeHostLost(false);
+  } else if (hostEver && !tvFallback && !lostTimer && $('hostLost').hidden) {
+    lostTimer = setTimeout(() => { lostTimer = null; if (!hostOnline && !tvFallback) openHostLost(); }, 5000);   // short grace for phone blips
+  }
+  hostPublish();
+}
+let lostFocus = null;
+function openHostLost() {
+  lostFocus = document.activeElement;
+  const r = buzz.room(); $('hostLostCode').textContent = r ? 'Room ' + r.code + ' · PIN in the Teams panel' : '';
+  ['overlay', 'teamsOverlay', 'buzzOverlay'].forEach(id => $(id).setAttribute('inert', ''));
+  $('hostLost').hidden = false; sfx.play('wrong'); $('hostLostOk').focus();
+}
+function closeHostLost(fallback) {
+  $('hostLost').hidden = true;
+  ['overlay', 'teamsOverlay', 'buzzOverlay'].forEach(id => $(id).removeAttribute('inert'));
+  if (fallback) { tvFallback = true; showQuestionText(); hostPublish(); }
+  if (lostFocus && document.contains(lostFocus)) lostFocus.focus(); else if (current) $('cReveal').focus();
+}
+$('hostLostOk').addEventListener('click', () => closeHostLost(true));
 try { if (localStorage.getItem('tv-trivia-qmode') === 'always') qMode = 'always'; } catch (e) {}
 function setQMode(m) { qMode = m === 'always' ? 'always' : 'auto'; try { localStorage.setItem('tv-trivia-qmode', qMode); } catch (e) {} renderQMode(); if (qMode === 'always') showQuestionText(); hostPublish(); }
 function renderQMode() { $('qAuto').setAttribute('aria-pressed', String(qMode === 'auto')); $('qAlways').setAttribute('aria-pressed', String(qMode === 'always')); }
@@ -886,7 +922,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.2";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.3";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -951,9 +987,7 @@ window.__host = (() => {
       ref = r; code = c; if (!pin) newPin(); else show();
       db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
       ref.child('hostOnline').on('value', s => {
-        const v = s.val(); hostOnline = !!v && Object.keys(v).length > 0;
-        if (!hostOnline && current && !current.qOnTv) showQuestionText();   // host left mid-clue: put the question up
-        hostPublish();
+        const v = s.val(); hostStatus(!!v && Object.keys(v).length > 0);
       });
       ref.child('cmd').on('child_added', s => {
         const v = s.val() || {}; s.ref.remove();
