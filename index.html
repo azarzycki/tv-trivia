@@ -268,7 +268,7 @@
             </div>
           </div>
         </div>
-        <div class="optrow" id="holdOpts"><span class="lbl">Question on the TV:</span><button class="small" id="holdOff">Show right away</button><button class="small" id="holdOn">Hold until the host shows it</button></div>
+        <div class="optrow" id="holdOpts"><span class="lbl">Buzzers while the host reads:</span><button class="small" id="holdOff">Open right away</button><button class="small" id="holdOn">Locked until the host is done</button></div>
         <div class="optrow" id="timerOpts"><span class="lbl">Clue timer:</span></div>
         <div class="optrow" id="answerOpts"><span class="lbl">Answer time after a buzz:</span></div>
         <div class="optrow"><span class="lbl">Sound:</span><button class="small" id="soundBtn2">Turn sound off</button><button class="small" id="soundTest">Test sound</button></div>
@@ -306,7 +306,7 @@
     <div class="buzzin" id="cBuzz" hidden></div>
     <div class="award" id="cAward"></div>
     <div class="actions" style="justify-content:center">
-      <button class="small" id="cShowQ" hidden>Show question</button>
+      <button class="small" id="cShowQ" hidden>Open buzzers</button>
       <button class="small" id="cPause">Pause timer</button>
       <button class="small" id="cReveal">Reveal answer</button>
       <button class="small" id="cRearm" hidden>Re-arm buzzers</button>
@@ -499,7 +499,8 @@ const sfx = (() => {
     select() { noise(0, .18, .10, 900); tone(330, 0, .22, 'triangle', .10, 880); },
     open()   { [523, 659, 784].forEach((f, i) => tone(f, i * .07, .35, 'sine', .14)); },
     reveal() { tone(784, 0, .12, 'sine', .14); tone(1175, .1, .4, 'sine', .14); },
-    buzz()   { tone(196, 0, .35, 'square', .10); tone(392, 0, .35, 'square', .06); },
+    buzz()   { tone(185, 0, .6, 'square', .16); tone(370, 0, .6, 'square', .09); tone(740, 0, .15, 'square', .06); },
+    go()     { tone(880, 0, .09, 'square', .09); tone(1320, .1, .22, 'square', .09); },
     right()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .45, 'triangle', .16)); tone(1568, .36, .6, 'sine', .07); },
     wrong()  { tone(220, 0, .28, 'sawtooth', .12, 150); tone(165, .26, .45, 'sawtooth', .12, 110); },
     tick()   { tone(1000, 0, .05, 'square', .06); },
@@ -620,8 +621,7 @@ function openClue(ci, r) {
   $('cDD').hidden = !dd;
   $('clueCard').classList.toggle('dd', dd);
   $('cMeta').textContent = c.name + ' · $' + value + (dd ? ' (doubled)' : '');
-  $('cQ').textContent = holdQ ? 'Listen up: the host will read this clue.' : clue.q;
-  $('cQ').classList.toggle('held', holdQ);
+  $('cQ').textContent = clue.q;
   $('cShowQ').hidden = !holdQ;
   const a = $('cA'); a.textContent = clue.a; a.hidden = true;
   const award = $('cAward'); award.innerHTML = '';
@@ -637,20 +637,19 @@ function openClue(ci, r) {
   document.querySelector('.wrap').setAttribute('inert', '');   // D-pad stays inside the card
   $('cReveal').focus();
   sfx.play(dd ? 'daily' : 'open');
-  // Hold mode: no question, buzzers or clock until the host shows the question
-  if (holdQ) { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cShowQ').focus(); hostPublish(); return; }
+  // Lock mode: buzzers and clock wait until the host has finished reading
+  if (holdQ) { buzz.reading(c.name + ' $' + (VALUES[r] * multiplier())); countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cShowQ').focus(); hostPublish(); return; }
   // a Daily Double gets a moment for its fanfare before the clock starts
   if (dd) { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; setTimeout(() => { if (current && current.ci === ci && current.r === r) countdown.start(timerSecs, 'Time to buzz in'); }, 1400); }
   else countdown.start(timerSecs, 'Time to buzz in');
   hostPublish();
 }
-function showQuestion() {
+function showQuestion() {   // "Open buzzers": the host has finished reading
   if (!current || current.qShown) return;
   const c = board().categories[current.ci], r = current.r;
   current.qShown = true;
-  $('cQ').textContent = c.clues[r].q; $('cQ').classList.remove('held');
   $('cShowQ').hidden = true;
-  sfx.play('reveal');
+  sfx.play('go');
   buzz.arm(c.name + ' $' + (VALUES[r] * multiplier()));
   countdown.start(timerSecs, 'Time to buzz in');
   $('cReveal').focus();
@@ -658,8 +657,8 @@ function showQuestion() {
 }
 $('cShowQ').addEventListener('click', showQuestion);
 let holdQ = false;
-try { holdQ = localStorage.getItem('tv-trivia-holdq') === 'on'; } catch (e) {}
-function setHold(v) { holdQ = !!v; try { localStorage.setItem('tv-trivia-holdq', holdQ ? 'on' : 'off'); } catch (e) {} renderHold(); hostPublish(); }
+try { holdQ = localStorage.getItem('tv-trivia-lockbuzz') === 'on'; } catch (e) {}
+function setHold(v) { holdQ = !!v; try { localStorage.setItem('tv-trivia-lockbuzz', holdQ ? 'on' : 'off'); } catch (e) {} renderHold(); hostPublish(); }
 function renderHold() { $('holdOn').setAttribute('aria-pressed', String(holdQ)); $('holdOff').setAttribute('aria-pressed', String(!holdQ)); }
 $('holdOn').addEventListener('click', () => setHold(true));
 $('holdOff').addEventListener('click', () => setHold(false));
@@ -679,7 +678,7 @@ function finish() {
   hostPublish();
   save();
 }
-$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cQ').textContent = board().categories[current.ci].clues[current.r].q; $('cQ').classList.remove('held'); $('cShowQ').hidden = true; } if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
+$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); } });
 
@@ -829,13 +828,20 @@ const buzz = (() => {
       const line = $('cBuzz'); $('cRearm').hidden = true;
       if (!ref || !enabled) { line.hidden = true; return; }
       armed = true; locked = false; winnerInfo = null;
-      ref.update({ state: 'armed', winner: null, buzzes: null, clue: label });
+      ref.update({ state: 'armed', reading: null, winner: null, buzzes: null, clue: label });
       line.hidden = false; line.innerHTML = '<span class="armed-dot"></span>Buzzers armed';
       document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot'));
       $('cRearm').hidden = false;
     },
     rearm() { if (current) this.arm($('cMeta').textContent); },
-    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', winner: null, buzzes: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
+    reading(label) {
+      armed = false; locked = false; winnerInfo = null;
+      if (!ref || !enabled) return;
+      ref.update({ state: 'idle', reading: true, winner: null, buzzes: null, clue: label });
+      const line = $('cBuzz'); line.hidden = false; line.textContent = 'Buzzers locked while the host reads';
+      $('cRearm').hidden = true;
+    },
+    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', reading: null, winner: null, buzzes: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
     renew() { if (!db) return; if (ref) ref.remove(); code = newCode(); openRoom(); }
   };
 })();
@@ -847,7 +853,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2026-12-25.1";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.1";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -869,8 +875,8 @@ window.__host = (() => {
       case 'picker': if (current) finish(); closePanels(); showPicker(); break;
       case 'open': { const r = Number(c.r), ci = Number(c.c); if (boardId && !current && r >= 0 && r < 5 && ci >= 0 && ci < 5 && !usedSet().has(ci + '-' + r)) { closePanels(); openClue(ci, r); } break; }
       case 'reveal': if (current) $('cReveal').click(); break;
-      case 'showq': showQuestion(); break;
-      case 'holdq': setHold(!!c.on); break;
+      case 'openbuzz': showQuestion(); break;
+      case 'lockbuzz': setHold(!!c.on); break;
       case 'right': if (current && teams[i]) { const b = document.querySelector('#cAward button.small:not(.neg)[data-team="' + i + '"]'); if (b) b.click(); } break;
       case 'wrong': if (current && teams[i]) { const b = document.querySelector('#cAward button.neg[data-team="' + i + '"]'); if (b) b.click(); } break;
       case 'close': if (current) finish(); break;
@@ -894,12 +900,12 @@ window.__host = (() => {
       boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
       board: b ? b.id : null, boardTitle: b ? b.title : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
       teams: teams.map(t => ({ name: t.name, score: t.score })),
-      used: b ? [...used] : [], sound: sfx.on, holdQ, clue: null
+      used: b ? [...used] : [], sound: sfx.on, lockBuzz: holdQ, clue: null
     };
     if (b && current) {
       const st = countdown.state();
       out.clue = { c: current.ci, r: current.r, dd: !$('cDD').hidden, value: Number(($('cMeta').textContent.match(/\$(\d+)/) || [0, 0])[1]),
-        revealed: !$('cA').hidden, qShown: !!current.qShown, winner: buzz.winner(),
+        revealed: !$('cA').hidden, buzzOpen: !!current.qShown, winner: buzz.winner(),
         timer: st.on ? { paused: st.paused, left: Math.round(st.left * 10) / 10, total: st.total, label: st.label, endsAt: st.paused ? null : Date.now() + offset + st.left * 1000 } : null };
     }
     return out;

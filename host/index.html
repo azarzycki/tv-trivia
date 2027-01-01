@@ -95,8 +95,8 @@
     <section class="card clue" id="clueCard" hidden>
       <div class="meta" id="cMeta"></div>
       <div class="q" id="cQ"></div>
-      <button class="btn gold" id="bShowQ" hidden>Show question on TV and start</button>
-      <p class="muted" id="heldNote" hidden>The question is hidden on the TV. Read it aloud, then tap the button. Buzzers and the timer start when it appears.</p>
+      <button class="btn gold" id="bShowQ" hidden>Done reading: open buzzers</button>
+      <p class="muted" id="heldNote" hidden>Buzzers are locked while you read. Tap the button when you finish; buzzers open and the timer starts.</p>
       <div class="ans"><small>Answer (only on your phone<span id="cOnTv"></span>)</small><span id="cA"></span></div>
       <div class="tmr" id="cTmr" hidden><div class="track"><div class="fill" id="cFill"></div></div><div class="secs" id="cSecs"></div></div>
       <div class="who" id="cWho"></div>
@@ -126,7 +126,7 @@
 
     <section class="card">
       <h2>TV</h2>
-      <div class="row"><button class="btn sm" id="bHold">Hold questions</button><button class="btn sm" id="bSound">Sound</button><button class="btn sm" id="bLeave">Disconnect</button></div>
+      <div class="row"><button class="btn sm" id="bHold">Lock buzzers while I read</button><button class="btn sm" id="bSound">Sound</button><button class="btn sm" id="bLeave">Disconnect</button></div>
     </section>
   </main>
 
@@ -137,7 +137,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>document.write('<script src="../boards.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
-const REMOTE_VERSION = "2026-12-25.1";   // keep in step with APP_VERSION in index.html
+const REMOTE_VERSION = "2027-01-01.1";   // keep in step with APP_VERSION in index.html
 function matchTvVersion(v) {
   if (!v || v === REMOTE_VERSION) return false;
   let last = ''; try { last = sessionStorage.getItem('host-reloaded-for') || ''; } catch (e) {}
@@ -227,8 +227,8 @@ function render() {
   }
   renderClue(); renderBoard(); renderTeams();
   $('bSound').textContent = S.sound ? 'Turn TV sound off' : 'Turn TV sound on';
-  $('bHold').textContent = S.holdQ ? 'Hold questions: on' : 'Hold questions: off';
-  $('bHold').classList.toggle('gold', !!S.holdQ);
+  $('bHold').textContent = S.lockBuzz ? 'Lock buzzers while I read: on' : 'Lock buzzers while I read: off';
+  $('bHold').classList.toggle('gold', !!S.lockBuzz);
 }
 
 function renderBoard() {
@@ -272,7 +272,7 @@ function renderClue() {
   $('cA').textContent = clue.a;
   $('cOnTv').textContent = c.revealed ? '; also showing on the TV' : '';
   $('bReveal').disabled = !!c.revealed;
-  const held = c.qShown === false;
+  const held = c.buzzOpen === false;
   $('bShowQ').hidden = !held; $('heldNote').hidden = !held;
   const w = c.winner;
   $('cWho').textContent = w ? (w.name + ' buzzed first · ' + ((S.teams[w.team] || {}).name || 'Team')) : '';
@@ -329,8 +329,8 @@ function renderTeams() {
 }
 
 $('bReveal').addEventListener('click', () => send('reveal'));
-$('bShowQ').addEventListener('click', () => send('showq'));
-$('bHold').addEventListener('click', () => send('holdq', { on: !(S && S.holdQ) }));
+$('bShowQ').addEventListener('click', () => send('openbuzz'));
+$('bHold').addEventListener('click', () => send('lockbuzz', { on: !(S && S.lockBuzz) }));
 $('bPause').addEventListener('click', () => send('pause'));
 $('bRearm').addEventListener('click', () => send('rearm'));
 $('bClose').addEventListener('click', () => send('close'));
