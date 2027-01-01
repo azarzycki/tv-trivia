@@ -286,6 +286,14 @@
   .qrbox { background: #fff; padding: 10px; width: 236px; height: 236px; max-width: 100%; }
   .qrbox svg { width: 100%; height: 100%; display: block; }
 
+  /* narrow screens: board name drops to its own line under the title and menu */
+  @media (max-width: 699px), (max-aspect-ratio: 1/1) {
+    header { flex-wrap: wrap; }
+    h1 { flex: 1 1 auto; white-space: nowrap; }
+    .boardhead { order: 3; flex: 1 0 100%; }
+    .roomchip { font-size: .95rem; letter-spacing: .15em; padding: 4px 8px; }
+  }
+
   /* ---------- TV and desktop: always exactly one screen, never scrolls ----------
      --u is 1% of the height of the largest 16:9 area that fits, so a TV browser reporting 960x540 looks the same as 1920x1080.
      --f is a shrink factor set by fit() when a clue or panel has more text than usual. */
