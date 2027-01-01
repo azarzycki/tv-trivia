@@ -319,6 +319,38 @@ window.TRIVIA_BOARDS = [
     { q: "Toronto's PATH network is the world's largest of these, by Guinness's count.", a: "What is an underground shopping complex?" },
     { q: "This park near Jarvis and Carlton has a glass Palm House built in 1910.", a: "What is Allan Gardens?" },
     { q: "The Leslie Street Spit, a man-made peninsula, is officially this park.", a: "What is Tommy Thompson Park?" } ]}
+]},
+{ id: "soapspop", title: "Soaps & Synth-Pop", glyph: "POP", desc: "Gilmore Girls, General Hospital, stars before they were famous, pop culture and '80s hits.", theme: "linear-gradient(135deg,#be185d,#0e7490)", categories: [
+  { name: "Gilmore Girls", clues: [
+    { q: "Lorelai and Rory Gilmore live in this fictional Connecticut town.", a: "What is Stars Hollow?" },
+    { q: "This diner owner, played by Scott Patterson, keeps Lorelai supplied with coffee.", a: "Who is Luke Danes?" },
+    { q: "After graduating from Chilton, Rory goes to this Ivy League university.", a: "What is Yale?" },
+    { q: "Lorelai and her best friend Sookie open this inn together.", a: "What is the Dragonfly Inn?" },
+    { q: "Luke's nephew and one of Rory's boyfriends, he was played by Milo Ventimiglia.", a: "Who is Jess Mariano?" } ]},
+  { name: "General Hospital", clues: [
+    { q: "General Hospital has aired on this U.S. network since 1963.", a: "What is ABC?" },
+    { q: "About 30 million viewers watched this couple's 1981 wedding, a record for a daytime soap.", a: "Who are Luke and Laura?" },
+    { q: "General Hospital is set in this fictional New York city.", a: "What is Port Charles?" },
+    { q: "While playing Dr. Noah Drake in the early '80s, this actor had a hit with \"Jessie's Girl\".", a: "Who is Rick Springfield?" },
+    { q: "This Hollywood legend guest-starred as Helena Cassadine around Luke and Laura's wedding.", a: "Who is Elizabeth Taylor?" } ]},
+  { name: "Before They Were Famous", clues: [
+    { q: "Before his acting career took off, Harrison Ford supported his family with this trade.", a: "What is carpentry?" },
+    { q: "Brad Pitt once dressed as a chicken to promote this fast-food chain.", a: "What is El Pollo Loco?" },
+    { q: "Madonna worked at this doughnut chain's Times Square shop after moving to New York.", a: "What is Dunkin' Donuts?" },
+    { q: "Chris Pratt was discovered while waiting tables at this movie-themed restaurant in Maui.", a: "What is Bubba Gump Shrimp Company?" },
+    { q: "Whoopi Goldberg once worked as a makeup artist at this kind of business.", a: "What is a funeral home?" } ]},
+  { name: "'80s Music Hits", clues: [
+    { q: "Cyndi Lauper's 1983 hit says girls just want to have this.", a: "What is fun?" },
+    { q: "This Rick Astley hit from 1987 became the internet prank known as rickrolling.", a: "What is \"Never Gonna Give You Up\"?" },
+    { q: "Montreal's Corey Hart sang about wearing these at night in 1984.", a: "What are sunglasses?" },
+    { q: "This Norwegian band's \"Take On Me\" video mixed live action with pencil-sketch animation.", a: "Who are a-ha?" },
+    { q: "Dexys Midnight Runners topped the charts in 1982 with \"Come On\" and this name.", a: "What is Eileen?" } ]},
+  { name: "Pop Culture", wild: true, clues: [
+    { q: "This Canadian teen, discovered on YouTube, released \"Baby\" in 2010.", a: "Who is Justin Bieber?" },
+    { q: "In 2016 this phone game had people roaming parks to catch virtual creatures.", a: "What is Pokémon Go?" },
+    { q: "This singer from Mission, B.C., had 2012's song of the summer with \"Call Me Maybe\".", a: "Who is Carly Rae Jepsen?" },
+    { q: "The 2014 Ice Bucket Challenge raised money for research into this disease.", a: "What is ALS?" },
+    { q: "In 2013 \"selfie\" was named Word of the Year by this dictionary publisher.", a: "What is Oxford Dictionaries?" } ]}
 ]}
 ];
 window.TRIVIA_VALUES = [100, 200, 300, 400, 500];
