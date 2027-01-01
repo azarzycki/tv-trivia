@@ -96,6 +96,7 @@
       <div class="meta" id="cMeta"></div>
       <div class="q" id="cQ"></div>
       <button class="btn gold" id="bShowQ" hidden>Done reading: open buzzers</button>
+      <p class="muted" id="qHiddenNote" hidden>The question is hidden on the TV. Read it out. <button class="btn sm" id="bShowQTv">Show it on the TV</button></p>
       <p class="muted" id="heldNote" hidden>Buzzers are locked while you read. Tap the button when you finish; buzzers open and the timer starts.</p>
       <div class="ans"><small>Answer (only on your phone<span id="cOnTv"></span>)</small><span id="cA"></span></div>
       <div class="tmr" id="cTmr" hidden><div class="track"><div class="fill" id="cFill"></div></div><div class="secs" id="cSecs"></div></div>
@@ -126,7 +127,7 @@
 
     <section class="card">
       <h2>TV</h2>
-      <div class="row"><button class="btn sm" id="bHold">Lock buzzers while I read</button><button class="btn sm" id="bSound">Sound</button><button class="btn sm" id="bLeave">Disconnect</button></div>
+      <div class="row"><button class="btn sm" id="bQMode">Question on TV</button><button class="btn sm" id="bHold">Lock buzzers while I read</button><button class="btn sm" id="bSound">Sound</button><button class="btn sm" id="bLeave">Disconnect</button></div>
     </section>
   </main>
 
@@ -137,7 +138,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>document.write('<script src="../boards.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
-const REMOTE_VERSION = "2027-01-01.1";   // keep in step with APP_VERSION in index.html
+const REMOTE_VERSION = "2027-01-01.2";   // keep in step with APP_VERSION in index.html
 function matchTvVersion(v) {
   if (!v || v === REMOTE_VERSION) return false;
   let last = ''; try { last = sessionStorage.getItem('host-reloaded-for') || ''; } catch (e) {}
@@ -206,6 +207,9 @@ function connect() {
     done = true; seen.off();
     try { localStorage.setItem('host-room', code); localStorage.setItem('host-pin', pin); } catch (e) {}
     $('join').hidden = true; $('app').hidden = false; $('joinBtn').disabled = false; $('err').textContent = '';
+    const pres = ref.child('hostOnline/' + nonce);
+    const here = () => { pres.set(true); pres.onDisconnect().remove(); };
+    here(); db.ref('.info/connected').on('value', c => { if (c.val()) here(); });
     ref.child('host').on('value', x => {
       const v = x.val();
       if (!v) { $('conn').textContent = 'Waiting for the TV…'; return; }   // keep the last screen while the TV reconnects
@@ -229,6 +233,7 @@ function render() {
   $('bSound').textContent = S.sound ? 'Turn TV sound off' : 'Turn TV sound on';
   $('bHold').textContent = S.lockBuzz ? 'Lock buzzers while I read: on' : 'Lock buzzers while I read: off';
   $('bHold').classList.toggle('gold', !!S.lockBuzz);
+  $('bQMode').textContent = S.qMode === 'always' ? 'Question on TV: always shown' : 'Question on TV: hidden while I host';
 }
 
 function renderBoard() {
@@ -274,15 +279,18 @@ function renderClue() {
   $('bReveal').disabled = !!c.revealed;
   const held = c.buzzOpen === false;
   $('bShowQ').hidden = !held; $('heldNote').hidden = !held;
+  $('qHiddenNote').hidden = c.qOnTv !== false;
+  const out = c.out || [];
   const w = c.winner;
   $('cWho').textContent = w ? (w.name + ' buzzed first · ' + ((S.teams[w.team] || {}).name || 'Team')) : '';
   const j = $('cJudge'); j.innerHTML = '';
   (S.teams || []).forEach((t, i) => {
     const row = document.createElement('div'); row.className = 't';
     const n = document.createElement('span'); n.textContent = t.name;
+    if (out.includes(i)) n.textContent = t.name + ' (answered)';
     const ok = document.createElement('button'); ok.className = 'btn sm good' + (w && w.team === i ? ' hot' : ''); ok.textContent = '✓ +' + c.value;
     ok.addEventListener('click', () => send('right', { team: i }));
-    const no = document.createElement('button'); no.className = 'btn sm bad'; no.textContent = '✗ −' + c.value;
+    const no = document.createElement('button'); no.className = 'btn sm bad' + (w && w.team === i ? ' hot' : ''); no.textContent = '✗ −' + c.value;
     no.addEventListener('click', () => send('wrong', { team: i }));
     row.append(n, ok, no); j.appendChild(row);
   });
@@ -330,6 +338,8 @@ function renderTeams() {
 
 $('bReveal').addEventListener('click', () => send('reveal'));
 $('bShowQ').addEventListener('click', () => send('openbuzz'));
+$('bShowQTv').addEventListener('click', () => send('showq'));
+$('bQMode').addEventListener('click', () => send('qmode', { mode: S && S.qMode === 'always' ? 'auto' : 'always' }));
 $('bHold').addEventListener('click', () => send('lockbuzz', { on: !(S && S.lockBuzz) }));
 $('bPause').addEventListener('click', () => send('pause'));
 $('bRearm').addEventListener('click', () => send('rearm'));
@@ -342,7 +352,8 @@ confirmTap($('bResetScores'), 'Reset scores', () => send('resetscores'));
 $('bAdd').addEventListener('click', () => send('addteam'));
 confirmTap($('bRemove'), 'Remove last team', () => send('removeteam'));
 $('bSound').addEventListener('click', () => send('sound', { on: !(S && S.sound) }));
-$('bLeave').addEventListener('click', () => { try { localStorage.removeItem('host-pin'); } catch (e) {} location.href = location.pathname; });
+$('bLeave').addEventListener('click', () => {
+  try { if (ref) ref.child('hostOnline').once('value', x => {}); } catch (e) {} try { localStorage.removeItem('host-pin'); } catch (e) {} location.href = location.pathname; });
 init();
 </script>
 </body>

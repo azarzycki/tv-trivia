@@ -268,6 +268,7 @@
             </div>
           </div>
         </div>
+        <div class="optrow" id="qOpts"><span class="lbl">Question on the TV:</span><button class="small" id="qAuto">Hidden while a host remote is connected</button><button class="small" id="qAlways">Always shown</button></div>
         <div class="optrow" id="holdOpts"><span class="lbl">Buzzers while the host reads:</span><button class="small" id="holdOff">Open right away</button><button class="small" id="holdOn">Locked until the host is done</button></div>
         <div class="optrow" id="timerOpts"><span class="lbl">Clue timer:</span></div>
         <div class="optrow" id="answerOpts"><span class="lbl">Answer time after a buzz:</span></div>
@@ -306,6 +307,7 @@
     <div class="buzzin" id="cBuzz" hidden></div>
     <div class="award" id="cAward"></div>
     <div class="actions" style="justify-content:center">
+      <button class="small" id="cShowText" hidden>Show question</button>
       <button class="small" id="cShowQ" hidden>Open buzzers</button>
       <button class="small" id="cPause">Pause timer</button>
       <button class="small" id="cReveal">Reveal answer</button>
@@ -615,13 +617,17 @@ $('cPause').addEventListener('click', () => countdown.toggle());
 let current = null;
 function openClue(ci, r) {
   const c = board().categories[ci], clue = c.clues[r], key = ci + '-' + r;
-  if (!holdQ) buzz.arm(c.name + ' $' + (VALUES[r] * multiplier()));
   const dd = ddKeys().has(key), value = VALUES[r] * multiplier() * (dd ? 2 : 1);
-  current = { ci, r, qShown: !holdQ };
+  const label = c.name + ' $' + value, hideQ = qMode === 'auto' && hostOnline;
+  // qShown = buzzers opened (lock option); qOnTv = question text visible on the TV; out = teams that already answered wrong
+  current = { ci, r, qShown: !holdQ, qOnTv: !hideQ, out: [], label };
+  if (!holdQ) buzz.arm(label);
   $('cDD').hidden = !dd;
   $('clueCard').classList.toggle('dd', dd);
   $('cMeta').textContent = c.name + ' · $' + value + (dd ? ' (doubled)' : '');
-  $('cQ').textContent = clue.q;
+  $('cQ').textContent = hideQ ? 'Listen to the host…' : clue.q;
+  $('cQ').classList.toggle('held', hideQ);
+  $('cShowText').hidden = !hideQ;
   $('cShowQ').hidden = !holdQ;
   const a = $('cA'); a.textContent = clue.a; a.hidden = true;
   const award = $('cAward'); award.innerHTML = '';
@@ -629,7 +635,17 @@ function openClue(ci, r) {
     const win = document.createElement('button'); win.className = 'small'; win.textContent = t.name + ' +' + value; win.dataset.team = i;
     win.addEventListener('click', () => { t.score += value; sfx.play('right'); confetti(); renderTeams(i); save(); finish(); });
     const lose = document.createElement('button'); lose.className = 'small neg'; lose.textContent = t.name + ' −' + value; lose.dataset.team = i;
-    lose.addEventListener('click', () => { t.score -= value; sfx.play('wrong'); renderTeams(i); save(); const card = $('clueCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); });
+    lose.addEventListener('click', () => {
+      t.score -= value; sfx.play('wrong'); renderTeams(i); save();
+      const card = $('clueCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      // wrong answer: reopen the buzzers for the teams that haven't answered yet
+      if (current && current.qShown && buzz.room()) {
+        if (!current.out.includes(i)) current.out.push(i);
+        if (current.out.length < teams.length) { setTimeout(() => { if (current) { buzz.arm(label, current.out); countdown.start(timerSecs, 'Time to buzz in'); hostPublish(); } }, 700); }
+        else { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; buzz.idle(); const l = $('cBuzz'); l.hidden = false; l.textContent = 'Every team has answered'; }
+      }
+      hostPublish();
+    });
     award.append(win, lose);
   });
   const card = $('clueCard'); card.classList.remove('shake');
@@ -638,7 +654,7 @@ function openClue(ci, r) {
   $('cReveal').focus();
   sfx.play(dd ? 'daily' : 'open');
   // Lock mode: buzzers and clock wait until the host has finished reading
-  if (holdQ) { buzz.reading(c.name + ' $' + (VALUES[r] * multiplier())); countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cShowQ').focus(); hostPublish(); return; }
+  if (holdQ) { buzz.reading(label); countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; $('cShowQ').focus(); hostPublish(); return; }
   // a Daily Double gets a moment for its fanfare before the clock starts
   if (dd) { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; setTimeout(() => { if (current && current.ci === ci && current.r === r) countdown.start(timerSecs, 'Time to buzz in'); }, 1400); }
   else countdown.start(timerSecs, 'Time to buzz in');
@@ -650,12 +666,27 @@ function showQuestion() {   // "Open buzzers": the host has finished reading
   current.qShown = true;
   $('cShowQ').hidden = true;
   sfx.play('go');
-  buzz.arm(c.name + ' $' + (VALUES[r] * multiplier()));
+  buzz.arm(current.label, current.out);
   countdown.start(timerSecs, 'Time to buzz in');
   $('cReveal').focus();
   hostPublish();
 }
 $('cShowQ').addEventListener('click', showQuestion);
+function showQuestionText() {
+  if (!current || current.qOnTv) return;
+  current.qOnTv = true;
+  $('cQ').textContent = board().categories[current.ci].clues[current.r].q; $('cQ').classList.remove('held');
+  $('cShowText').hidden = true;
+  hostPublish();
+}
+$('cShowText').addEventListener('click', showQuestionText);
+let qMode = 'auto', hostOnline = false;
+try { if (localStorage.getItem('tv-trivia-qmode') === 'always') qMode = 'always'; } catch (e) {}
+function setQMode(m) { qMode = m === 'always' ? 'always' : 'auto'; try { localStorage.setItem('tv-trivia-qmode', qMode); } catch (e) {} renderQMode(); if (qMode === 'always') showQuestionText(); hostPublish(); }
+function renderQMode() { $('qAuto').setAttribute('aria-pressed', String(qMode === 'auto')); $('qAlways').setAttribute('aria-pressed', String(qMode === 'always')); }
+$('qAuto').addEventListener('click', () => setQMode('auto'));
+$('qAlways').addEventListener('click', () => setQMode('always'));
+renderQMode();
 let holdQ = false;
 try { holdQ = localStorage.getItem('tv-trivia-lockbuzz') === 'on'; } catch (e) {}
 function setHold(v) { holdQ = !!v; try { localStorage.setItem('tv-trivia-lockbuzz', holdQ ? 'on' : 'off'); } catch (e) {} renderHold(); hostPublish(); }
@@ -678,7 +709,7 @@ function finish() {
   hostPublish();
   save();
 }
-$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
+$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } showQuestionText(); if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); } });
 
@@ -774,7 +805,7 @@ const buzz = (() => {
     if (ref) { ref.child('players').off(); ref.child('buzzes').off(); }
     ref = db.ref('rooms/' + code);
     // The write doubles as the permission check: if the rules aren't set, the buzzer UI stays hidden and the game plays as before.
-    ref.update({ teams: teams.map(t => t.name), state: 'idle', winner: null, buzzes: null, renames: null, cmd: null, host: null, hostSeen: null, created: firebase.database.ServerValue.TIMESTAMP }).then(() => {
+    ref.update({ teams: teams.map(t => t.name), state: 'idle', winner: null, buzzes: null, renames: null, cmd: null, host: null, hostSeen: null, hostOnline: null, out: null, reading: null, created: firebase.database.ServerValue.TIMESTAMP }).then(() => {
       enabled = true;
       try { localStorage.setItem('tv-trivia-room', code); } catch (e) {}
       $('roomCodeTxt').textContent = code; $('bigCode').textContent = code; $('buzzUrl').textContent = BUZZ_URL.replace(/^https?:\/\//, '');
@@ -803,9 +834,10 @@ const buzz = (() => {
     list.sort((a, b) => a.team - b.team || a.joined - b.joined).forEach(p => { const sp = document.createElement('span'); const b = document.createElement('b'); b.textContent = p.name; sp.append(b, ' · ' + (teams[p.team] ? teams[p.team].name : 'Team')); el.appendChild(sp); });
   }
   let armed = false, locked = false;
+  let outTeams = [];
   function onBuzzes(all) {
     if (!armed || locked) return;
-    const list = Object.entries(all).map(([pid, b]) => ({ pid, ...b })).filter(b => b.at).sort((a, b) => a.at - b.at);
+    const list = Object.entries(all).map(([pid, b]) => ({ pid, ...b })).filter(b => b.at && !outTeams.includes(Number(b.team))).sort((a, b) => a.at - b.at);
     if (!list.length) return;
     const w = list[0]; locked = true; winnerInfo = { name: w.name, team: w.team };
     sfx.play('buzz');
@@ -824,16 +856,17 @@ const buzz = (() => {
     room() { return enabled ? { ref, code, db } : null; },
     winner() { return winnerInfo; },
     syncTeams() { if (ref && enabled) { const j = JSON.stringify(teams.map(t => t.name)); if (j !== lastSynced) { lastSynced = j; ref.child('teams').set(JSON.parse(j)); } renderPlayers(); } },
-    arm(label) {
+    arm(label, out) {
       const line = $('cBuzz'); $('cRearm').hidden = true;
       if (!ref || !enabled) { line.hidden = true; return; }
-      armed = true; locked = false; winnerInfo = null;
-      ref.update({ state: 'armed', reading: null, winner: null, buzzes: null, clue: label });
-      line.hidden = false; line.innerHTML = '<span class="armed-dot"></span>Buzzers armed';
+      armed = true; locked = false; winnerInfo = null; outTeams = (out || []).slice();
+      ref.update({ state: 'armed', reading: null, winner: null, buzzes: null, out: outTeams.length ? outTeams : null, clue: String(label || '').slice(0, 79) });
+      setTimeout(() => sfx.play('go'), 250);   // the buzzers-open chirp
+      line.hidden = false; line.innerHTML = '<span class="armed-dot"></span>' + (outTeams.length ? 'Buzzers open for the other teams' : 'Buzzers open');
       document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot'));
       $('cRearm').hidden = false;
     },
-    rearm() { if (current) this.arm($('cMeta').textContent); },
+    rearm() { if (current) this.arm(current.label, current.out); },
     reading(label) {
       armed = false; locked = false; winnerInfo = null;
       if (!ref || !enabled) return;
@@ -841,7 +874,7 @@ const buzz = (() => {
       const line = $('cBuzz'); line.hidden = false; line.textContent = 'Buzzers locked while the host reads';
       $('cRearm').hidden = true;
     },
-    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', reading: null, winner: null, buzzes: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
+    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', reading: null, winner: null, buzzes: null, out: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
     renew() { if (!db) return; if (ref) ref.remove(); code = newCode(); openRoom(); }
   };
 })();
@@ -853,7 +886,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.1";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.2";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
@@ -876,6 +909,8 @@ window.__host = (() => {
       case 'open': { const r = Number(c.r), ci = Number(c.c); if (boardId && !current && r >= 0 && r < 5 && ci >= 0 && ci < 5 && !usedSet().has(ci + '-' + r)) { closePanels(); openClue(ci, r); } break; }
       case 'reveal': if (current) $('cReveal').click(); break;
       case 'openbuzz': showQuestion(); break;
+      case 'showq': showQuestionText(); break;
+      case 'qmode': setQMode(c.mode); break;
       case 'lockbuzz': setHold(!!c.on); break;
       case 'right': if (current && teams[i]) { const b = document.querySelector('#cAward button.small:not(.neg)[data-team="' + i + '"]'); if (b) b.click(); } break;
       case 'wrong': if (current && teams[i]) { const b = document.querySelector('#cAward button.neg[data-team="' + i + '"]'); if (b) b.click(); } break;
@@ -900,12 +935,12 @@ window.__host = (() => {
       boards: BOARDS.map(x => ({ id: x.id, title: x.title, played: (usedByBoard[x.id] || []).length })),
       board: b ? b.id : null, boardTitle: b ? b.title : null, round: b ? round() : 1, mult: b ? multiplier() : 1,
       teams: teams.map(t => ({ name: t.name, score: t.score })),
-      used: b ? [...used] : [], sound: sfx.on, lockBuzz: holdQ, clue: null
+      used: b ? [...used] : [], sound: sfx.on, lockBuzz: holdQ, qMode, clue: null
     };
     if (b && current) {
       const st = countdown.state();
       out.clue = { c: current.ci, r: current.r, dd: !$('cDD').hidden, value: Number(($('cMeta').textContent.match(/\$(\d+)/) || [0, 0])[1]),
-        revealed: !$('cA').hidden, buzzOpen: !!current.qShown, winner: buzz.winner(),
+        revealed: !$('cA').hidden, buzzOpen: !!current.qShown, qOnTv: !!current.qOnTv, out: current.out.slice(), winner: buzz.winner(),
         timer: st.on ? { paused: st.paused, left: Math.round(st.left * 10) / 10, total: st.total, label: st.label, endsAt: st.paused ? null : Date.now() + offset + st.left * 1000 } : null };
     }
     return out;
@@ -915,6 +950,11 @@ window.__host = (() => {
       if (ref) ref.child('cmd').off();
       ref = r; code = c; if (!pin) newPin(); else show();
       db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+      ref.child('hostOnline').on('value', s => {
+        const v = s.val(); hostOnline = !!v && Object.keys(v).length > 0;
+        if (!hostOnline && current && !current.qOnTv) showQuestionText();   // host left mid-clue: put the question up
+        hostPublish();
+      });
       ref.child('cmd').on('child_added', s => {
         const v = s.val() || {}; s.ref.remove();
         if (String(v.pin) !== pin) return;

@@ -145,10 +145,11 @@ $('joinBtn').addEventListener('click', async () => {
   roomRef.child('teams').on('value', s => { teamsList = s.val() || []; $('me').innerHTML = ''; const b = document.createElement('b'); b.textContent = myName; $('me').append(b, ' · ' + (teamsList[myTeam] || 'Team')); });
   roomRef.child('state').on('value', s => { state = s.val(); render(); });
   roomRef.child('reading').on('value', s => { reading = !!s.val(); render(); });
+  roomRef.child('out').on('value', s => { outTeams = (s.val() || []).map(Number); render(); });
   roomRef.child('winner').on('value', s => { winner = s.val(); render(); });
   roomRef.child('buzzes/' + pid).on('value', s => { buzzed = s.exists(); render(); });
 });
-let winner = null, buzzed = false, lastState = null, reading = false, lastOutcome = null;
+let winner = null, buzzed = false, lastState = null, reading = false, lastOutcome = null, outTeams = [];
 // sounds on the player's phone (Web Audio; unlocked by the Join tap)
 const snd = (() => {
   let ctx = null;
@@ -181,6 +182,7 @@ function render() {
   b.classList.remove('won', 'armed'); st.className = 'status';
   if ((!state || state === 'idle') && reading) { b.disabled = true; st.textContent = 'The host is reading… get ready'; }
   else if (!state || state === 'idle') { b.disabled = true; st.textContent = 'Waiting for a question…'; }
+  else if (state === 'armed' && outTeams.includes(Number(myTeam))) { b.disabled = true; st.textContent = 'Your team already answered this one'; }
   else if (state === 'armed') {
     if (lastState !== 'armed' && !buzzed) { snd.go(); vibrate(25); } b.disabled = buzzed; b.classList.toggle('armed', !buzzed); st.textContent = buzzed ? 'Buzzed! Waiting for the TV…' : 'Buzz in!'; }
   else if (state === 'locked') {
