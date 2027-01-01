@@ -186,7 +186,7 @@
   }
   @media (max-width: 480px) { .team { grid-template-columns: 1fr auto; } .team .score { grid-column: 2; } }
   /* TV / wide screens: everything fits one 16:9 screen, no scrolling */
-  @media (min-width: 960px) and (min-aspect-ratio: 4/3) {
+  @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
     body { overflow: hidden; height: 100%; }
     .wrap { height: 100%; }
     h1 { font-size: clamp(1.4rem, 2.6vw, 2.2rem); }
@@ -268,10 +268,57 @@
   .keylist p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
   .keylist b { color: var(--gold); }
   @media (max-width: 620px) { .board { gap: 5px; } .arow { grid-template-columns: 1fr 1fr; } .arow .nm { grid-column: 1 / -1; } .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 960px) and (min-aspect-ratio: 4/3) {
+  @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
     .tcard { padding: 4px 10px; }
     .tcard .sc { font-size: clamp(22px, 3.6vh, 34px); }
     #gameView > .hint { display: none; }
+  }
+
+  /* TV screens: everything is sized from the viewport, so a TV browser that reports 960x540 fits the same as 1920x1080 */
+  @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
+    body { padding-block: 2vh 1.6vh; }
+    .wrap { gap: 1.4vh; max-width: none; }
+    header { flex-wrap: nowrap; gap: 1.2vw; }
+    h1 { font-size: 4.2vh; white-space: nowrap; }
+    .hdr { flex-wrap: nowrap; gap: .45vw; }
+    .hdr .lbl, button.small, .seg button { font-size: 1.12vw; }
+    .hdr button.small { padding: .45em .7em; border-radius: .5em; white-space: nowrap; }
+    .seg button { padding: .45em .75em; }
+    .roomchip { font-size: 1.25vw; padding: .3em .6em; white-space: nowrap; }
+    .strip { gap: 1vw; }
+    .tcard { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'nm nm' 'sc adj'; align-items: center; gap: .3vh 1vw; text-align: left; padding: .7vh 1.2vw; border-radius: 1.4vh; }
+    .tcard .nm, .tcard input { grid-area: nm; }
+    .tcard .sc { grid-area: sc; }
+    .tcard .adj { grid-area: adj; justify-content: flex-end; }
+    .tcard .nm, .tcard input { font-size: 2.8vh; border-bottom: 0; text-align: left; }
+    .tcard .sc { font-size: 4.6vh; line-height: 1; }
+    .tcard .adj { gap: .4vw; }
+    .tcard .adj button { font-size: 1.9vh; padding: .2em .5em; }
+    #gameView { gap: 1vh; }
+    .boardhead { font-size: 2.2vh; }
+    .boardname { font-size: 2.6vh; }
+    .board { grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 1vh; min-height: 0; }
+    .cat, .cat.wild { min-height: 0; padding: .9vh .5vw; font-size: 2.3vh; line-height: 1.15; border-radius: 1vh; }
+    .cat.wild small { font-size: 1.5vh; }
+    .tile { min-height: 0; font-size: 6vh; border-radius: 1vh; }
+    .tile:focus, .tile.cursor { transform: scale(1.05); }
+    /* clue card fits the screen too */
+    .clue { max-width: min(88vw, 150vh); max-height: 96vh; overflow: auto; padding: 3vh 2.4vw; gap: 1.8vh; }
+    .clue .meta { font-size: 2.4vh; }
+    .clue .q { font-size: 5vh; }
+    .clue .a { font-size: 5.4vh; }
+    .clue .ddbanner { font-size: 6vh; }
+    .buzzin { font-size: 3vh; }
+    .timer .secs { font-size: 4.4vh; }
+    .timer .track { height: 1.4vh; }
+    .timer .label { font-size: 1.8vh; }
+    .award { gap: .9vh; }
+    .arow { padding: .8vh 1vw; gap: .8vw; }
+    .arow .nm { font-size: 2.6vh; }
+    .arow .nm span { font-size: 2vh; }
+    .award button.ok, .award button.no { font-size: 2.3vh; padding: .6vh 1vw; }
+    .clue .actions button.small { font-size: 2.3vh; padding: .6vh 1vw; }
+    .sheet { max-height: 94vh; }
   }
 </style>
 </head>
@@ -1093,7 +1140,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.5";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.6";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
