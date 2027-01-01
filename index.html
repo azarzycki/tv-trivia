@@ -215,9 +215,6 @@
   .tcard .sc { font-size: clamp(24px, 4vw, 38px); font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
   .tcard .sc.neg { color: #ff8a8a; }
   .tcard.bump .sc { animation: bump .5s; }
-  .tcard .adj { display: flex; gap: 6px; justify-content: center; }
-  .tcard .adj button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer; }
-  .tcard .adj button:hover, .tcard .adj button:focus-visible { color: var(--fg); border-color: var(--gold); outline: none; }
   /* board */
   .boardhead { margin-bottom: 0; }
   .boardname { font-weight: 800; }
@@ -314,11 +311,9 @@
     button.small { padding: .4em .8em; border-radius: .5em; white-space: nowrap; }
     /* score cards */
     .strip { gap: calc(1.6 * var(--u)); grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
-    .tcard { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'nm nm' 'sc adj'; align-items: center; gap: calc(.3 * var(--u)) calc(1.6 * var(--u)); text-align: left; padding: calc(.7 * var(--u)) calc(2 * var(--u)); border-radius: calc(1.4 * var(--u)); }
-    .tcard .nm, .tcard input { grid-area: nm; font-size: calc(2.9 * var(--u)); border-bottom: 0; text-align: left; }
-    .tcard .sc { grid-area: sc; font-size: calc(4.8 * var(--u)); line-height: 1; }
-    .tcard .adj { grid-area: adj; justify-content: flex-end; gap: calc(.8 * var(--u)); }
-    .tcard .adj button { font-size: calc(2 * var(--u)); padding: .2em .5em; }
+    .tcard { gap: calc(.2 * var(--u)); padding: calc(.8 * var(--u)) calc(1.6 * var(--u)); border-radius: calc(1.4 * var(--u)); }
+    .tcard .nm, .tcard input { font-size: calc(3.7 * var(--u)); line-height: 1.2; padding: 0; border-bottom: 0; }
+    .tcard .sc { font-size: calc(4.8 * var(--u)); line-height: 1; }
     /* board */
     .board { grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: calc(1 * var(--u)); min-height: 0; }
     .cat, .cat.wild { min-height: 0; padding: calc(.9 * var(--u)); font-size: calc(2.4 * var(--u)); line-height: 1.15; border-radius: calc(1 * var(--u)); }
@@ -585,12 +580,12 @@ function pickDailyDoubles(n) {
 /* ---------- views ---------- */
 function showPicker() {
   boardId = null; save();
-  $('gameView').hidden = true; $('pickerView').hidden = false; $('scoreStrip').hidden = true;
+  $('gameView').hidden = true; $('pickerView').hidden = false; $('scoreStrip').hidden = false; renderTeams();
   $('boardName').textContent = 'Pick a board'; $('roundBadge').hidden = true;
   const p = $('picker'); p.innerHTML = '';
   // a grid that always fits: about 5 columns to 3 rows on a 16:9 screen, growing with the number of boards
   const cols = Math.max(3, Math.ceil(Math.sqrt(BOARDS.length * 1.5))), rows = Math.ceil(BOARDS.length / cols);
-  p.style.setProperty('--cols', cols); p.style.setProperty('--rows', rows); p.style.setProperty('--pk', Math.min(1, 5 / cols, 3.2 / rows));
+  p.style.setProperty('--cols', cols); p.style.setProperty('--rows', rows);
   setTimeout(hostPublish, 0);
   BOARDS.forEach((b, i) => {
     const used = (usedByBoard[b.id] || []).length;
@@ -604,7 +599,19 @@ function showPicker() {
     btn.addEventListener('click', () => startBoard(b.id));
     p.appendChild(btn);
   });
+  fitPicker();
   const first = p.querySelector('.pick'); if (first) first.focus();
+}
+// scale the picker's text so every tile's contents fit inside it
+function fitPicker() {
+  const p = $('picker'); if (!p.clientHeight) return;
+  const over = () => [...p.children].some(t => {
+    const c = getComputedStyle(t), room = t.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), gap = parseFloat(c.rowGap) || 0;
+    const kids = [...t.children].filter(k => !k.classList.contains('done'));
+    return kids.reduce((h, k) => h + k.offsetHeight, gap * (kids.length - 1)) > room + 1 || kids.some(k => k.scrollWidth > k.clientWidth + 1);
+  });
+  let k = 1.1; p.style.setProperty('--pk', k);
+  while (k > .5 && over()) { k = Math.round((k - .03) * 100) / 100; p.style.setProperty('--pk', k); }
 }
 function startBoard(id) {
   boardId = id;
@@ -655,7 +662,8 @@ function renderStrip(bumpIndex) {
   teams.forEach((t, i) => {
     const c = document.createElement('div'); c.className = 'tcard' + (t.score === top && top > 0 && leaders === 1 ? ' leader' : '') + (i === bumpIndex ? ' bump' : '');
     // the name is a button, so the TV remote can pass over it without raising the on-screen keyboard
-    const n = document.createElement('button'); n.className = 'nm'; n.textContent = t.name; n.title = 'Rename team'; n.setAttribute('aria-label', 'Rename ' + t.name);
+    const n = document.createElement('button'); n.className = 'nm'; n.tabIndex = -1; n.textContent = t.name; n.title = 'Rename team';   // mouse only: the remote skips it, so it never opens the TV keyboard
+    n.setAttribute('aria-label', 'Rename ' + t.name);
     n.addEventListener('click', () => {
       const inp = document.createElement('input'); inp.value = t.name; inp.maxLength = 20; inp.id = 'card-name-' + i; inp.setAttribute('aria-label', 'Team name');
       let done = false;
@@ -665,10 +673,10 @@ function renderStrip(bumpIndex) {
       c.replaceChild(inp, n); inp.focus(); inp.select();
     });
     const sc = document.createElement('div'); sc.className = 'sc' + (t.score < 0 ? ' neg' : ''); sc.textContent = fmtMoney(t.score);
-    const adj = document.createElement('div'); adj.className = 'adj';
-    [-100, 100].forEach(d => { const b = document.createElement('button'); b.textContent = (d < 0 ? '−' : '+') + '$100'; b.title = 'Manual adjustment'; b.addEventListener('click', () => { t.score += d; renderTeams(i); save(); }); adj.appendChild(b); });
-    c.append(n, sc, adj); el.appendChild(c);
+    c.append(n, sc); el.appendChild(c);
   });
+  // shrink a long name instead of cutting it off
+  el.querySelectorAll('.nm').forEach(n => { let px = parseFloat(getComputedStyle(n).fontSize); const min = px * .55; while (px > min && n.scrollWidth > n.clientWidth) { px -= .5; n.style.fontSize = px + 'px'; } });
   const seg = $('teamSeg'); seg.innerHTML = '';
   for (let k = 1; k <= 4; k++) {
     const b = document.createElement('button'); b.textContent = k; b.setAttribute('aria-pressed', String(k === teams.length)); b.setAttribute('aria-label', k + (k === 1 ? ' team' : ' teams'));
@@ -1035,7 +1043,7 @@ $('openHost').addEventListener('click', () => openPanel('hostOverlay', 'closeHos
 $('openTeams').addEventListener('click', () => { $('resetBoard').hidden = !boardId; openPanel('teamsOverlay', 'closeTeams'); });
 $('openExport').addEventListener('click', () => openPanel('exportOverlay', 'exCsv'));
 ['closeBuzz', 'closeHost', 'closeTeams', 'closeKey', 'closeExport'].forEach(id => $(id).addEventListener('click', () => closePanel()));
-addEventListener('resize', () => { const id = openPanelId(); if (id) fit($(id).firstElementChild, id === 'keyOverlay' ? 1.3 : 1); if (current) fit($('clueCard')); });
+addEventListener('resize', () => { const id = openPanelId(); if (id) fit($(id).firstElementChild, id === 'keyOverlay' ? 1.3 : 1); if (current) fit($('clueCard')); renderStrip(); if (!$('pickerView').hidden) fitPicker(); });
 
 // Back on the remote (and Escape): close whatever is on top. Returns false when there is nothing to close.
 function goBack() {
@@ -1278,7 +1286,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.7";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.8";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
