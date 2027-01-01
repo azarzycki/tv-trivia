@@ -170,7 +170,6 @@
   .buzzin { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .1em; font-size: clamp(1.1rem, 3vw, 1.8rem); color: var(--gold-2); min-height: 1.3em; }
   .buzzin.hit { animation: popin .35s; text-shadow: 0 0 24px rgba(242,193,78,.9); }
   .buzzin .who { color: var(--fg); }
-  .award button.hot { background: var(--gold); color: #1a1a1a; box-shadow: 0 0 18px rgba(242,193,78,.8); }
   .armed-dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: var(--accent); margin-right: .4em; animation: blink 1s infinite alternate; vertical-align: middle; }
   @keyframes blink { to { opacity: .2; } }
   @media (max-width: 640px) { .buzzpanel { grid-template-columns: 1fr; } }
@@ -246,8 +245,9 @@
   .award button.no { background: #7f1d1d; }
   .award button.ok:hover, .award button.ok:focus { border-color: #1f9d55; }
   .award button.no:hover, .award button.no:focus { border-color: #d64545; }
-  .award button.hot { border-color: #fff; box-shadow: 0 0 16px rgba(255,204,0,.7); }
-  .award button.ok.hot { background: #1f9d55; }
+  .arow { border: 2px solid transparent; }
+  .arow.hot { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,204,0,.45); }
+  .arow.hot .nm { color: var(--gold); }
   .award button.ok.sel { background: #1f9d55; border-color: #fff; }
   .award button.no.sel { background: #d64545; border-color: #fff; }
   .keylist h3 { margin: 14px 0 4px; color: var(--gold); font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
@@ -909,9 +909,11 @@ function openClue(ci, r, review) {
       t.score -= value; aw[i] = (aw[i] || 0) - value; unmarkCorrect(key, i); sfx.play('wrong'); renderTeams(i); save(); sp.textContent = fmtMoney(t.score);
       const card = $('clueCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       // wrong answer: reopen the buzzers for the teams that haven't answered yet
-      if (current && current.qShown && buzz.room()) {
+      if (current && !$('cA').hidden) {   // answer already on the TV, so nobody else can buzz in on it
+        countdown.stop(); $('cClose').focus();
+      } else if (current && current.qShown && buzz.room()) {
         if (!current.out.includes(i)) current.out.push(i);
-        if (current.out.length < teams.length) { setTimeout(() => { if (current) { buzz.arm(label, current.out); countdown.start(timerSecs, 'Time to buzz in'); hostPublish(); } }, 700); }
+        if (current.out.length < teams.length) { setTimeout(() => { if (current) { buzz.arm(label, current.out); countdown.start(timerSecs, 'Time to buzz in'); $('cReveal').focus(); hostPublish(); } }, 700); }
         else { countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; buzz.idle(); const l = $('cBuzz'); l.hidden = false; l.textContent = 'Every team has answered'; }
       }
       hostPublish();
@@ -1012,7 +1014,9 @@ function finish() {
   save();
   renderFix();
 }
-$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } showQuestionText(); if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
+// once the answer is up, move the remote's cursor to the Correct button of the team that buzzed in
+function focusBuzzed() { const w = buzz.winner(), b = w && document.querySelector('#cAward button.ok[data-team="' + w.team + '"]'); if (b) b.focus(); }
+$('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } showQuestionText(); if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; focusBuzzed(); hostPublish(); });
 $('cClose').addEventListener('click', finish);
 
 /* ---------- menu and panels ---------- */
@@ -1256,8 +1260,8 @@ const buzz = (() => {
     ref.update({ state: 'locked', winner: { pid: w.pid, name: w.name, team: w.team, at: w.at } });
     const line = $('cBuzz'); line.hidden = false; line.innerHTML = ''; const who = document.createElement('span'); who.className = 'who'; who.textContent = w.name; line.append(who, ' buzzed first · ' + (teams[w.team] ? teams[w.team].name : 'Team'));
     line.classList.remove('hit'); void line.offsetWidth; line.classList.add('hit');
-    document.querySelectorAll('#cAward button').forEach(b => b.classList.toggle('hot', Number(b.dataset.team) === w.team));
-    const hot = document.querySelector('#cAward button.hot'); if (hot) hot.focus();
+    document.querySelectorAll('#cAward .arow').forEach((r, i) => r.classList.toggle('hot', i === w.team));
+    if ($('cA').hidden) $('cReveal').focus(); else focusBuzzed();   // the cursor waits on Reveal answer
     $('cRearm').hidden = false;
     hostPublish();
   }
@@ -1274,7 +1278,7 @@ const buzz = (() => {
       ref.update({ state: 'armed', reading: null, winner: null, buzzes: null, out: outTeams.length ? outTeams : null, clue: String(label || '').slice(0, 79) });
       setTimeout(() => sfx.play('go'), 250);   // the buzzers-open chirp
       line.hidden = false; line.innerHTML = '<span class="armed-dot"></span>' + (outTeams.length ? 'Buzzers open for the other teams' : 'Buzzers open');
-      document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot'));
+      document.querySelectorAll('#cAward .arow').forEach(r => r.classList.remove('hot'));
       $('cRearm').hidden = false;
     },
     rearm() { if (current) this.arm(current.label, current.out); },
@@ -1285,7 +1289,7 @@ const buzz = (() => {
       const line = $('cBuzz'); line.hidden = false; line.textContent = 'Buzzers locked while the host reads';
       $('cRearm').hidden = true;
     },
-    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', reading: null, winner: null, buzzes: null, out: null }); document.querySelectorAll('#cAward button').forEach(b => b.classList.remove('hot')); },
+    idle() { armed = false; locked = false; winnerInfo = null; if (ref && enabled) ref.update({ state: 'idle', reading: null, winner: null, buzzes: null, out: null }); document.querySelectorAll('#cAward .arow').forEach(r => r.classList.remove('hot')); },
     renew() { if (!db) return; if (ref) ref.remove(); code = newCode(); openRoom(); }
   };
 })();
@@ -1294,7 +1298,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.9";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.10";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
