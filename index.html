@@ -200,24 +200,100 @@
   .rc-note { font-size: .7rem; color: var(--muted); opacity: .7; }
   .rc-note a { color: inherit; }
 </style>
+<style>
+  /* Look modelled on the reference board: flat royal blue, bright gold, rounded tiles, team score cards above the board */
+  :root { --bg: #060e52; --board: #0a1a8c; --tile: #1228b0; --tile-hi: #1b38d6; --tile-used: #0b1670; --fg: #ffffff; --muted: #b8c0f0; --gold: #ffcc00; --gold-2: #ffe680; --line: #2d3fc0;
+    --font-display: "Helvetica Neue", Arial, sans-serif; --font-body: "Helvetica Neue", Arial, sans-serif; }
+  body { background: var(--bg); background-image: none; }
+  body::before, body::after { display: none; }
+  .wrap { gap: 12px; grid-template-rows: auto auto 1fr; }
+  h1 { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--gold); animation: none; font-weight: 800; letter-spacing: .06em; font-size: clamp(18px, 3vw, 28px); }
+  .sub { font-size: 12px; letter-spacing: .04em; }
+  button.small { background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+  button.small:hover { background: transparent; border-color: var(--gold); }
+  .hdr .lbl { font-size: 13px; color: var(--muted); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--fg); border: 0; padding: 6px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: var(--board); }
+  .seg button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .roomchip { border-radius: 8px; border-color: var(--line); color: var(--gold); }
+  /* team score cards */
+  .strip { display: grid; gap: 10px; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); justify-content: stretch; }
+  .tcard { background: var(--board); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; text-align: center; display: grid; gap: 2px; }
+  .tcard.leader { border-color: var(--gold); box-shadow: 0 0 18px rgba(255,204,0,.35); }
+  .tcard .nm, .tcard input { width: 100%; background: transparent; border: 0; border-bottom: 1px dashed var(--line); color: var(--fg); text-align: center; font: inherit; font-weight: 700; font-size: 15px; padding: 2px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tcard .nm:focus-visible, .tcard input:focus { outline: none; border-bottom-color: var(--gold); }
+  .tcard .sc { font-size: clamp(24px, 4vw, 38px); font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .tcard .sc.neg { color: #ff8a8a; }
+  .tcard.bump .sc { animation: bump .5s; }
+  .tcard .adj { display: flex; gap: 6px; justify-content: center; }
+  .tcard .adj button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+  .tcard .adj button:hover, .tcard .adj button:focus-visible { color: var(--fg); border-color: var(--gold); outline: none; }
+  /* board */
+  .boardhead { margin-bottom: 0; }
+  .boardname { font-weight: 800; }
+  .round { border-radius: 8px; }
+  .board { background: none; border: 0; box-shadow: none; padding: 0; gap: 8px; }
+  .cat, .cat.wild { background: var(--board); border: 2px solid var(--gold); border-radius: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+  .cat.wild small { color: var(--gold); }
+  .tile { border-radius: 8px; font-weight: 800; text-shadow: none; }
+  .tile:hover { background: var(--tile-hi); }
+  .tile.used { color: #46519a; }
+  .tile:focus, .tile.cursor { color: var(--board); }
+  .hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  /* picker */
+  .pick { border-radius: 12px; }
+  /* clue card and panels */
+  .overlay { background: rgba(3,8,40,.94); }
+  .clue, .sheet { background: var(--board); border: 2px solid var(--gold); border-radius: 16px; box-shadow: none; }
+  .clue.dd { background: linear-gradient(160deg, #3b1a8c, var(--board) 70%); }
+  .clue .meta { color: var(--gold); font-weight: 800; letter-spacing: .06em; }
+  .clue .q { font-family: var(--font-body); text-transform: uppercase; font-weight: 800; font-size: clamp(20px, 3.6vw, 38px); line-height: 1.25; }
+  .clue .q.held { text-transform: none; font-weight: 600; }
+  .clue .a { font-family: var(--font-body); font-weight: 800; font-size: clamp(24px, 4.4vw, 44px); }
+  .award { display: grid; gap: 8px; text-align: left; justify-content: stretch; }
+  .arow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+  .arow .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arow .nm span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .award button.ok, .award button.no { border: 2px solid transparent; border-radius: 8px; padding: 8px 12px; font-weight: 700; color: #fff; }
+  .award button.ok { background: #14532d; }
+  .award button.no { background: #7f1d1d; }
+  .award button.ok:hover, .award button.ok:focus { border-color: #1f9d55; }
+  .award button.no:hover, .award button.no:focus { border-color: #d64545; }
+  .award button.hot { border-color: #fff; box-shadow: 0 0 16px rgba(255,204,0,.7); }
+  .award button.ok.hot { background: #1f9d55; }
+  .keylist h3 { margin: 14px 0 4px; color: var(--gold); font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
+  .keylist p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
+  .keylist b { color: var(--gold); }
+  @media (max-width: 620px) { .board { gap: 5px; } .arow { grid-template-columns: 1fr 1fr; } .arow .nm { grid-column: 1 / -1; } .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 960px) and (min-aspect-ratio: 4/3) {
+    .tcard { padding: 4px 10px; }
+    .tcard .sc { font-size: clamp(22px, 3.6vh, 34px); }
+    .hint { display: none; }
+  }
+</style>
 </head>
 <body>
 <canvas id="confetti"></canvas>
 <div class="wrap">
   <header>
     <div class="titleblock">
-      <h1>Toronto Trivia Board</h1>
+      <h1>TORONTO TRIVIA</h1>
       <p class="sub" id="subline">Pick a board. Each has four categories on its theme plus one wild card.</p>
     </div>
-    <div class="strip" id="scoreStrip" hidden></div>
     <div class="actions hdr" id="hdrActions" hidden>
+      <span class="lbl">Teams</span>
+      <div class="seg" id="teamSeg" role="group" aria-label="Number of teams"></div>
       <span class="roomchip" id="roomChip" hidden><small>ROOM</small><span id="roomCodeTxt"></span></span>
       <button class="small" id="openBuzz" hidden>Buzzers</button>
       <button class="small" id="soundBtn" aria-pressed="true">Sound on</button>
-      <button class="small" id="openTeams">Teams</button>
+      <button class="small" id="keyBtn">Answer key</button>
+      <button class="small" id="newGame">New game</button>
+      <button class="small" id="openTeams">Settings</button>
       <button class="small" id="changeBoard">Change board</button>
     </div>
   </header>
+  <section class="strip" id="scoreStrip" hidden aria-label="Team scores"></section>
 
   <section id="pickerView">
     <div class="picker" id="picker"></div>
@@ -226,6 +302,7 @@
   <section id="gameView" hidden>
     <div class="boardhead"><span class="boardname" id="boardName"></span><span class="round" id="roundBadge" hidden></span></div>
     <div class="board" id="board"></div>
+    <p class="hint">Pick a value to open a clue. Give or take the points with Correct or Wrong for each team. Scores save on this device.</p>
   </section>
 </div>
 
@@ -250,6 +327,15 @@
     <p class="hint" style="font-size:1.15rem">Reconnect the host remote to keep questions off the TV, or continue with questions shown on the TV.</p>
     <p class="hint" id="hostLostCode"></p>
     <div class="actions" style="justify-content:center"><button class="small" id="hostLostOk">Continue on the TV</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="keyOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Host answer key">
+    <h2 style="margin:0 0 6px; color: var(--gold)">Host answer key</h2>
+    <p class="hint" style="text-align:left">Everyone watching the TV can see this list.</p>
+    <div class="keylist" id="keyList"></div>
+    <div class="actions" style="justify-content:center; margin-top:14px"><button class="small" id="closeKey">Close</button></div>
   </div>
 </div>
 
@@ -334,6 +420,7 @@
 <script>
 /* ---------- question data: 6 boards, 5 categories each (4 themed + 1 wild card), $100-$500 ---------- */
 const BOARDS = window.TRIVIA_BOARDS;
+const fmtMoney = n => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US');
 const VALUES = [100, 200, 300, 400, 500];
 
 /* ---------- state ---------- */
@@ -430,7 +517,7 @@ function renderBoard() {
       t.className = 'tile' + (used.has(key) ? ' used' : '');
       t.style.animationDelay = (r * 5 + ci) * 35 + 'ms';
       t.dataset.key = key;
-      t.textContent = '$' + VALUES[r] * multiplier();
+      t.textContent = fmtMoney(VALUES[r] * multiplier());
       t.setAttribute('aria-label', c.name + ' for $' + VALUES[r] * multiplier() + (used.has(key) ? ', already played' : ''));
       t.dataset.r = r; t.dataset.c = ci;
       if (used.has(key)) t.tabIndex = -1;
@@ -441,14 +528,31 @@ function renderBoard() {
 }
 
 function renderStrip(bumpIndex) {
-  const el = $('scoreStrip'); el.innerHTML = '';
+  const el = $('scoreStrip'); el.innerHTML = ''; el.style.setProperty('--n', teams.length);
   const top = Math.max(...teams.map(t => t.score)), leaders = teams.filter(t => t.score === top).length;
   teams.forEach((t, i) => {
-    const c = document.createElement('div'); c.className = 'chip' + (t.score === top && top > 0 && leaders === 1 ? ' leader' : '') + (i === bumpIndex ? ' bump' : '');
-    const n = document.createElement('span'); n.className = 'n'; n.textContent = t.name;
-    const sc = document.createElement('span'); sc.className = 's' + (t.score < 0 ? ' neg' : ''); sc.textContent = t.score;
-    c.append(n, sc); el.appendChild(c);
+    const c = document.createElement('div'); c.className = 'tcard' + (t.score === top && top > 0 && leaders === 1 ? ' leader' : '') + (i === bumpIndex ? ' bump' : '');
+    // the name is a button, so the TV remote can pass over it without raising the on-screen keyboard
+    const n = document.createElement('button'); n.className = 'nm'; n.textContent = t.name; n.title = 'Rename team'; n.setAttribute('aria-label', 'Rename ' + t.name);
+    n.addEventListener('click', () => {
+      const inp = document.createElement('input'); inp.value = t.name; inp.maxLength = 20; inp.id = 'card-name-' + i; inp.setAttribute('aria-label', 'Team name');
+      let done = false;
+      const commit = keep => { if (done) return; done = true; const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 20); if (keep && v) { t.name = v; save(); } renderTeams(); const b = $('scoreStrip').querySelectorAll('.nm')[i]; if (b) b.focus(); };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } if (e.key === 'Escape') commit(false); });
+      inp.addEventListener('blur', () => commit(true));
+      c.replaceChild(inp, n); inp.focus(); inp.select();
+    });
+    const sc = document.createElement('div'); sc.className = 'sc' + (t.score < 0 ? ' neg' : ''); sc.textContent = fmtMoney(t.score);
+    const adj = document.createElement('div'); adj.className = 'adj';
+    [-100, 100].forEach(d => { const b = document.createElement('button'); b.textContent = (d < 0 ? '−' : '+') + '$100'; b.title = 'Manual adjustment'; b.addEventListener('click', () => { t.score += d; renderTeams(i); save(); }); adj.appendChild(b); });
+    c.append(n, sc, adj); el.appendChild(c);
   });
+  const seg = $('teamSeg'); seg.innerHTML = '';
+  for (let k = 1; k <= 4; k++) {
+    const b = document.createElement('button'); b.textContent = k; b.setAttribute('aria-pressed', String(k === teams.length)); b.setAttribute('aria-label', k + (k === 1 ? ' team' : ' teams'));
+    b.addEventListener('click', () => { while (teams.length < k) teams.push({ name: 'Team ' + (teams.length + 1), score: 0 }); while (teams.length > k) teams.pop(); renderTeams(); save(); seg.querySelectorAll('button')[k - 1].focus(); });
+    seg.appendChild(b);
+  }
 }
 function renderTeams(bumpIndex) {
   renderStrip(bumpIndex);
@@ -641,11 +745,14 @@ function openClue(ci, r) {
   const a = $('cA'); a.textContent = clue.a; a.hidden = true;
   const award = $('cAward'); award.innerHTML = '';
   teams.forEach((t, i) => {
-    const win = document.createElement('button'); win.className = 'small'; win.textContent = t.name + ' +' + value; win.dataset.team = i;
+    const row = document.createElement('div'); row.className = 'arow';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = t.name;
+    const sp = document.createElement('span'); sp.textContent = fmtMoney(t.score); nm.appendChild(sp);
+    const win = document.createElement('button'); win.className = 'small ok'; win.textContent = '✓ Correct +' + fmtMoney(value); win.dataset.team = i;
     win.addEventListener('click', () => { t.score += value; sfx.play('right'); confetti(); renderTeams(i); save(); finish(); });
-    const lose = document.createElement('button'); lose.className = 'small neg'; lose.textContent = t.name + ' −' + value; lose.dataset.team = i;
+    const lose = document.createElement('button'); lose.className = 'small neg no'; lose.textContent = '✗ Wrong −' + fmtMoney(value); lose.dataset.team = i;
     lose.addEventListener('click', () => {
-      t.score -= value; sfx.play('wrong'); renderTeams(i); save();
+      t.score -= value; sfx.play('wrong'); renderTeams(i); save(); sp.textContent = fmtMoney(t.score);
       const card = $('clueCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       // wrong answer: reopen the buzzers for the teams that haven't answered yet
       if (current && current.qShown && buzz.room()) {
@@ -655,7 +762,7 @@ function openClue(ci, r) {
       }
       hostPublish();
     });
-    award.append(win, lose);
+    row.append(nm, win, lose); award.appendChild(row);
   });
   const card = $('clueCard'); card.classList.remove('shake');
   $('overlay').hidden = false;
@@ -747,7 +854,34 @@ function finish() {
 }
 $('cReveal').addEventListener('click', () => { if (current && !current.qShown) { current.qShown = true; $('cShowQ').hidden = true; } showQuestionText(); if ($('cA').hidden) sfx.play('reveal'); $('cA').hidden = false; countdown.stop(); $('cTimer').hidden = true; $('cPause').hidden = true; hostPublish(); });
 $('cClose').addEventListener('click', finish);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('overlay').hidden) finish(); else if (!$('teamsOverlay').hidden) closeTeams(); else if (!$('buzzOverlay').hidden) closeBuzz(); else if (!$('keyOverlay').hidden) closeKey(); } });
+
+/* ---------- answer key ---------- */
+function openKey() {
+  if (!boardId) return;
+  const b = board(), el = $('keyList'); el.innerHTML = '';
+  b.categories.forEach(c => {
+    const h = document.createElement('h3'); h.textContent = c.name + (c.wild ? ' (wild card)' : ''); el.appendChild(h);
+    c.clues.forEach((k, r) => { const p = document.createElement('p'); const v = document.createElement('b'); v.textContent = fmtMoney(VALUES[r] * multiplier()) + ': '; p.append(v, k.q + ' → ' + k.a); el.appendChild(p); });
+  });
+  $('keyOverlay').hidden = false; document.querySelector('.wrap').setAttribute('inert', ''); $('closeKey').focus();
+}
+function closeKey() { $('keyOverlay').hidden = true; document.querySelector('.wrap').removeAttribute('inert'); $('keyBtn').focus(); }
+$('keyBtn').addEventListener('click', openKey);
+$('closeKey').addEventListener('click', closeKey);
+// New game: press twice within 3 seconds (the viewer can't show confirm dialogs)
+{
+  let armedAt = 0;
+  $('newGame').addEventListener('click', () => {
+    const btn = $('newGame');
+    if (Date.now() - armedAt > 3000) { armedAt = Date.now(); btn.textContent = 'Press again to start over'; setTimeout(() => { if (Date.now() - armedAt >= 3000) btn.textContent = 'New game'; }, 3100); return; }
+    armedAt = 0; btn.textContent = 'New game';
+    if (current) { $('overlay').hidden = true; current = null; countdown.stop(); buzz.idle(); document.querySelector('.wrap').removeAttribute('inert'); }
+    teams.forEach(t => t.score = 0); usedByBoard = {}; played = []; ddByBoard = {};
+    save(); renderTeams();
+    if (boardId) startBoard(boardId); else showPicker();
+  });
+}
 
 /* ---------- teams panel ---------- */
 function openTeams() { $('teamsOverlay').hidden = false; document.querySelector('.wrap').setAttribute('inert', ''); $('closeTeams').focus(); }
@@ -922,7 +1056,7 @@ $('newRoom').addEventListener('click', () => buzz.renew());
 buzz.start();
 
 /* ---------- host remote: a phone that runs the game (host/) ---------- */
-const APP_VERSION = "2027-01-01.3";   // bump with REMOTE_VERSION in host/index.html
+const APP_VERSION = "2027-01-01.4";   // bump with REMOTE_VERSION in host/index.html
 window.__host = (() => {
   let ref = null, code = null, pin = null, offset = 0, timer = null;
   const HOST_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'host/';
